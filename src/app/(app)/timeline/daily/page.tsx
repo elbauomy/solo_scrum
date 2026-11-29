@@ -7,6 +7,7 @@ import { addDays, formatDate, startOfWeek, toISODate, WEEKDAYS_SHORT } from "@/l
 import { applyCls, selectCls, toQuery } from "@/lib/filters";
 import { TimelineTabs } from "@/components/timeline-tabs";
 import { Card, Empty, PageHeader, cn } from "@/components/ui";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 const OFF_LABEL = { weekend: "Weekend", holiday: "Holiday", leave: "On leave" } as const;
 
@@ -107,10 +108,12 @@ export default async function DailyPlanPage({ searchParams }: PageProps<"/timeli
             <option value="">All sprints</option>
             {a.sprints.filter((s) => s.state !== "CLOSED" && (!f.squad || s.squadId === f.squad) && (!f.lob || s.lobId === f.lob)).map((s) => <option key={s.id} value={s.id}>{s.lobKey} · {s.name}</option>)}
           </select>
-          <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
-            <option value="">Any release</option>
-            {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          {RELEASES_ENABLED && (
+            <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
+              <option value="">Any release</option>
+              {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          )}
           <label className="flex items-center gap-1 text-xs text-slate-500">
             From <input type="date" name="from" defaultValue={toISODate(from)} className={selectCls} aria-label="From" />
           </label>

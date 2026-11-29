@@ -30,7 +30,7 @@ export default async function SquadsPage({ searchParams }: PageProps<"/squads">)
         <Card
           title={`All squads (${squads.length})`}
           actions={
-            <form className="flex gap-2">
+            <form className="flex flex-wrap gap-2">
               <input name="q" defaultValue={q} placeholder="Search…" className="w-40 rounded-md border border-slate-300 px-2 py-1 text-sm" />
               <button className="rounded-md border border-slate-300 px-2 py-1 text-sm">Search</button>
             </form>

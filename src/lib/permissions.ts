@@ -1,6 +1,8 @@
 // Every permission in the system, grouped by page or feature. Pure data and helpers (no database), so it is easy to test.
 // A role is a name plus a list of these keys. The built-in Administrator role has all of them.
 
+import { RELEASES_ENABLED } from "./features";
+
 export type PermissionDef = { key: string; label: string; hint?: string };
 export type PermissionGroup = { key: string; label: string; path?: string; permissions: PermissionDef[] };
 
@@ -86,6 +88,12 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   },
 ];
 
+/** Groups of features switched off in features.ts: hidden on the Roles page, but a role keeps their permissions. */
+export const HIDDEN_GROUPS: string[] = RELEASES_ENABLED ? [] : ["releases"];
+export const VISIBLE_PERMISSION_GROUPS = PERMISSION_GROUPS.filter((g) => !HIDDEN_GROUPS.includes(g.key));
+const HIDDEN_PERMISSIONS = new Set(PERMISSION_GROUPS.filter((g) => HIDDEN_GROUPS.includes(g.key)).flatMap((g) => g.permissions.map((p) => p.key)));
+export const isHiddenPermission = (key: string) => HIDDEN_PERMISSIONS.has(key);
+
 export const ALL_PERMISSIONS: string[] = PERMISSION_GROUPS.flatMap((g) => g.permissions.map((p) => p.key));
 const KNOWN = new Set(ALL_PERMISSIONS);
 
@@ -112,7 +120,7 @@ export function normalizePermissions(keys: Iterable<string>): string[] {
 }
 
 /** The pages in the menu, in menu order, with the permission that opens each. */
-export const PAGE_ACCESS: { path: string; anyOf: string[] }[] = [
+const ALL_PAGES: { path: string; anyOf: string[] }[] = [
   { path: "/", anyOf: ["dashboard.view"] },
   { path: "/squads", anyOf: ["squads.view"] },
   { path: "/lobs", anyOf: ["lobs.view"] },
@@ -130,6 +138,9 @@ export const PAGE_ACCESS: { path: string; anyOf: string[] }[] = [
   { path: "/roles", anyOf: ["roles.manage"] },
   { path: "/audit", anyOf: ["audit.view"] },
 ];
+
+/** The pages that are switched on. A switched-off page is left out of the menu and is not opened after sign-in. */
+export const PAGE_ACCESS = ALL_PAGES.filter((p) => RELEASES_ENABLED || p.path !== "/releases");
 
 export function hasAny(granted: ReadonlySet<string>, anyOf: string[]): boolean {
   return anyOf.some((p) => granted.has(p));

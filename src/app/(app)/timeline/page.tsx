@@ -12,6 +12,7 @@ import { AssigneeSelect, EstimateInput, NextSprintButton } from "@/components/it
 import { AcceptBaselineForm, ResetBaselineForm } from "@/components/accept-baseline";
 import { LoadBar, fmtH } from "@/components/sprint-ui";
 import { Badge, Card, Empty, PageHeader, Table, Td, Th, cn } from "@/components/ui";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 type Q = { squad?: string; lob?: string; member?: string; sprint?: string; release?: string; from?: string; to?: string; zoom?: string; only?: string };
 
@@ -106,10 +107,12 @@ export default async function TimelinePage({ searchParams }: PageProps<"/timelin
             <option value="">All open sprints</option>
             {a.sprints.filter((s) => s.state !== "CLOSED" && (!f.squad || s.squadId === f.squad) && (!f.lob || s.lobId === f.lob)).map((s) => <option key={s.id} value={s.id}>{s.lobKey} · {s.name}</option>)}
           </select>
-          <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
-            <option value="">Any release</option>
-            {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          {RELEASES_ENABLED && (
+            <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
+              <option value="">Any release</option>
+              {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          )}
           <select name="only" defaultValue={f.only ?? ""} className={selectCls} aria-label="Show">
             <option value="">All tasks</option>
             <option value="slipped">Only slipped / problems</option>

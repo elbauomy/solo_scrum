@@ -8,8 +8,9 @@ import { createMember, deleteMember, deleteMembers } from "@/lib/actions/members
 import { BulkDeleteBar } from "@/components/bulk-delete";
 import { DeleteButton } from "@/components/ui/forms";
 import { ActionForm, SubmitButton } from "@/components/ui/forms";
-import { Badge, Card, Empty, Field, Input, PageHeader, Select, Table, Td, Th } from "@/components/ui";
+import { Badge, Card, Empty, Field, Input, PageHeader, Table, Td, Th } from "@/components/ui";
 import { Can } from "@/components/edit-only";
+import { SquadHoursPicker } from "@/components/squad-hours-picker";
 
 export default async function MembersPage({ searchParams }: PageProps<"/members">) {
   const me = await requirePageAccess("members.view");
@@ -118,17 +119,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/members"
             <Field label="Role" hint="e.g. Backend Developer, QA, BA">
               <Input name="role" maxLength={100} />
             </Field>
-            <Field label="Squad (optional)">
-              <Select name="squadId" defaultValue={squad ?? ""}>
-                <option value="">No squad yet</option>
-                {squads.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Hours per week in this squad" hint="Add more squads, and split hours across lines of business, from the member's page.">
-              <Input type="number" name="weeklyHours" step="0.5" min="0" max="168" defaultValue={suggestedWeekly} />
-            </Field>
+            <SquadHoursPicker squads={squads.map((s) => ({ id: s.id, name: s.name }))} fullWeek={suggestedWeekly} preselected={squad} />
             <SubmitButton>Add member</SubmitButton>
           </ActionForm>
         </Card>
