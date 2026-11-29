@@ -39,7 +39,7 @@ export async function buildBackupSheets(): Promise<Sheet[]> {
     db.standupEntry.findMany({ orderBy: { date: "asc" } }),
     db.memberLobAllocation.findMany(),
   ]);
-  const [plans, pauses, users, roles, rolePermissions, audit] = await Promise.all([
+  const [plans, pauses, users, roles, rolePermissions, audit, products, utilization] = await Promise.all([
     db.sprintMemberPlan.findMany(),
     db.sprintPause.findMany({ orderBy: { startDate: "asc" } }),
     // Never the password hash.
@@ -47,6 +47,8 @@ export async function buildBackupSheets(): Promise<Sheet[]> {
     db.role.findMany({ orderBy: { name: "asc" } }),
     db.rolePermission.findMany(),
     db.auditLog.findMany({ orderBy: { at: "asc" } }),
+    db.product.findMany({ orderBy: { sortOrder: "asc" } }),
+    db.utilizationEntry.findMany({ orderBy: [{ date: "asc" }, { memberId: "asc" }] }),
   ]);
   const lobKey = new Map(lobs.map((l) => [l.id, l.key]));
   const itemsWithKey = items.map(({ ...i }) => ({ key: itemKey(lobKey.get(i.lobId) ?? "?", i.number), ...i }));
@@ -56,7 +58,7 @@ export async function buildBackupSheets(): Promise<Sheet[]> {
     ["Sprints", sprints], ["SprintShares", shares], ["SprintCommitments", commitments], ["Releases", releases],
     ["ReleaseDateChanges", changes], ["TaskBaselines", baselines], ["Standups", standups],
     ["SprintMemberPlans", plans], ["SprintPauses", pauses], ["Users", users], ["Roles", roles], ["RolePermissions", rolePermissions],
-    ["AuditLog", audit],
+    ["AuditLog", audit], ["Products", products], ["Utilization", utilization],
   ];
   return tables.map(([title, records]) => ({ title, ...flatten(records) }));
 }

@@ -76,6 +76,29 @@ Everything asks for confirmation first, and deleting cannot be undone, so downlo
 - **Timeline → Daily plan** — shows, for each person and each day, the user story and the tasks they work on, and what they finished. Use *Today* for the day's agenda or *This week* for the whole team's week.
 - **Timeline → Hours per member** — shows who is busy when, and which tasks would finish after their deadline. For each slip choose: reassign, change the hours, move the story to the next sprint, or **Accept new date** (it becomes the baseline).
 
+## Utilization: days per product
+
+ACT's finance team needs, every month, how many working days each member gave to each product (MAESTRO, SONATA, ACT PRO, …).
+
+**Every day, after the standup** — open **Utilization** (*Record a day*). Today is selected; pick a squad if you like.
+For each member, use **Add a project…** to pick the product with the type of work (R&D, Add-On or Support), or Leave,
+Training or Other. Pick as many as they work on: the day is split equally (two projects = ½ day each). **Same as
+Sunday 01 Nov** copies a member's previous recorded day, and **Same as previous day for everyone not filled** does it
+for the whole list. Click **Save**. Members with nothing recorded are highlighted. Weekends and public holidays cannot
+be recorded; use the *Previous / Next working day* links to move around and correct an earlier day.
+
+**At the end of the month** — open *Monthly report*, choose the month (and a squad if needed): one row per member with
+the days per product, Leaves, Training, Other, **Utilized** and **Un-utilized** days (the month's working days not
+recorded), and totals. Hover a product number to see the R&D / Add-On / Support split. **Export to Excel** gives the
+department's sheet in ACT's Utilization Report layout: a *Setup* sheet (department, month, days, days off, holidays,
+working days) and *Utilization_Breakdown* (Code, Name, Property, Team, Hiring Date, then R&D / Add-On / Support under
+every product, Misc., Utilized and Un-Utilized Days, and a Total row). The totals are Excel formulas, so the sheet can
+still be adjusted in Excel.
+
+**Set-up** — the product list is in **Settings → Products**: add, rename, re-order, or switch a product off (its history
+stays). Each member's *Employee code, Company, Team* and *Hiring date* are on their member page; they appear in the
+Excel. Permissions: *Utilization → View and export* and *Record days* on the Roles page.
+
 ## End of a sprint
 1. **Close sprint** — choose where unfinished stories and bugs go (next sprint or backlog). Finished tasks stay in the closed sprint, and its numbers are saved.
 2. **Reports** — look at Sprint health, Velocity, Commitment/scope/bugs and Cycle time. Use **Export** for Excel or **Save as PDF** to share.
