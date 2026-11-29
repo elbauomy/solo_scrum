@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
 import { db } from "@/lib/db";
 import { parseDate } from "@/lib/dates";
+import { parseSquadHours, weeklyHoursSchema } from "@/lib/member-squads";
 import { type ActionState, isoDate, optionalText, requiredName, toActionError } from "@/lib/action-state";
 
 const memberSchema = z.object({
@@ -14,21 +15,21 @@ const memberSchema = z.object({
   role: z.string().trim().max(100, "Role is too long").default(""),
 });
 
-const weeklyHours = z.coerce
-  .number({ message: "Hours per week must be a number" })
-  .min(0, "Hours per week cannot be negative")
-  .max(168, "Hours per week cannot exceed 168");
+const weeklyHours = weeklyHoursSchema;
 
 export async function createMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requirePermission("members.manage");
   try {
     const data = memberSchema.parse({ name: formData.get("name"), role: formData.get("role") ?? "" });
-    const squadId = String(formData.get("squadId") ?? "");
-    const hours = squadId ? weeklyHours.parse(formData.get("weeklyHours")) : null;
+    const ticked = formData.getAll("squadId").map(String).filter(Boolean);
+    const squads = ticked.length ? await db.squad.findMany({ where: { id: { in: ticked } }, select: { id: true, name: true } }) : [];
+    if (squads.length !== new Set(ticked).size) return { error: "One of the chosen squads no longer exists. Reload the page and try again." };
+    const parsed = parseSquadHours(ticked, (f) => formData.get(f), (id) => squads.find((s) => s.id === id)?.name ?? "this squad");
+    if (!parsed.ok) return { error: parsed.error };
     await db.member.create({
       data: {
         ...data,
-        memberships: squadId ? { create: { squadId, weeklyHours: hours! } } : undefined,
+        memberships: parsed.rows.length ? { create: parsed.rows } : undefined,
       },
     });
   } catch (err) {
