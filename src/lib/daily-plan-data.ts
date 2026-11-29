@@ -13,15 +13,11 @@ export const DAY_OPTIONS = [1, 3, 7, 14, 28];
 
 /** Who works on which story and task each day, for the chosen filters and date range. */
 export async function loadDailyPlan(f: DailyFilters) {
-  const a = await loadAnalytics();
-  const from = dateParam(f.from) ?? a.today ?? todayUTC();
+  const from = dateParam(f.from) ?? todayUTC();
   const n = DAY_OPTIONS.includes(Number(f.days)) ? Number(f.days) : 7;
   const allDays = eachDay(from, addDays(from, n - 1));
-  const working = workingColumns(allDays, a.cal);
-  const days = f.showOff || working.length === 0 ? allDays : working;
-
-  const { tasks } = filterTimeline(a, { squad: f.squad, lob: f.lob, member: f.member, sprint: f.sprint, release: f.release });
-  const done = await db.workItem.findMany({
+  // The finished tasks of these days do not depend on the analytics, so both are read at the same time.
+  const [a, done] = await Promise.all([loadAnalytics(), db.workItem.findMany({
     where: {
       type: "TASK",
       status: "DONE",
@@ -34,7 +30,10 @@ export async function loadDailyPlan(f: DailyFilters) {
     },
     include: { lob: { select: { key: true } }, parent: { select: { id: true, number: true, title: true } }, sprint: { select: { name: true } } },
     orderBy: { doneAt: "asc" },
-  });
+  })]);
+  const working = workingColumns(allDays, a.cal);
+  const days = f.showOff || working.length === 0 ? allDays : working;
+  const { tasks } = filterTimeline(a, { squad: f.squad, lob: f.lob, member: f.member, sprint: f.sprint, release: f.release });
   const doneTasks: DoneTask[] = done.map((t) => ({
     id: t.id,
     key: itemKey(t.lob.key, t.number),

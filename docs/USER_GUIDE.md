@@ -52,7 +52,7 @@ Open the member page to change the hours in a squad, add or remove squads later,
 5. If planning changes, edit the sheet and import it again: the same sprint is updated, changed hours are applied, and nothing is deleted.
 
 ## Before a sprint (without a sheet)
-1. **Backlog** — create epics, features, stories/bugs and tasks. Give every task an assignee and hours.
+1. **Backlog** — create epics, features, stories/bugs and tasks. Give every task an assignee and hours. Finished (Done) items are hidden so the open work stays easy to find; they still count in their parents' progress, a finished parent of open work is shown greyed, and **Show finished** (or the Done status filter) brings them all back. The Excel export follows the same choice.
 2. **Sprints → New sprint** — pick the line of business. The end date follows the sprint length (line of business, then squad, then default).
 3. Open the sprint and **Add to sprint** the stories and bugs. Their tasks come with them. Watch **Capacity and load**: aim for 70–100% per member.
 4. If another sprint of the same squad overlaps, each member's hours are shared between them. Set a percent next to a member to change the split.

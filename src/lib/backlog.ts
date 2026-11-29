@@ -16,6 +16,7 @@ export type BacklogFilters = {
   q?: string;
   from?: string; // created from YYYY-MM-DD
   to?: string; // created to YYYY-MM-DD
+  done?: string; // "1" = also show finished (Done) items
 };
 
 /** Filters that hide some items (squad and LOB only narrow the scope). */
@@ -54,7 +55,11 @@ function loadItems(lobIds: string[]) {
   return db.workItem.findMany({
     where: { lobId: { in: lobIds } },
     orderBy: [{ rank: "asc" }, { number: "asc" }],
-    include: { assignee: { select: { name: true } } },
+    // Only what the backlog shows (descriptions and other long text stay in the database).
+    select: {
+      id: true, type: true, number: true, title: true, status: true, priority: true, rank: true, lobId: true, parentId: true,
+      assigneeId: true, estimateHours: true, blocked: true, blockedReason: true, createdAt: true, assignee: { select: { name: true } },
+    },
   });
 }
 
@@ -109,6 +114,9 @@ export async function loadBacklog(f: BacklogFilters): Promise<BacklogGroup[]> {
 
   const toRollup = (n: Node): RollupNode => ({ type: n.type, status: n.status, estimateHours: n.estimateHours, children: n.kids.map(toRollup) });
   const filtering = hasItemFilters(f);
+  // Finished items are hidden unless asked for: years of Done work would bury what is still open. They still count in
+  // the progress of their parents, and a finished parent of open work is shown greyed for context.
+  const hideDone = f.done !== "1" && f.status !== "DONE";
 
   return lobs.map((lob) => {
     const rows: BacklogRow[] = [];
@@ -117,7 +125,7 @@ export async function loadBacklog(f: BacklogFilters): Promise<BacklogGroup[]> {
       const childRows: BacklogRow[] = [];
       let childMatched = false;
       for (const k of n.kids) childMatched = visit(k, depth + 1, childRows) || childMatched;
-      const self = !filtering || matches(n);
+      const self = (!filtering || matches(n)) && !(hideDone && n.status === "DONE");
       if (!self && !childMatched) return false;
       const r = rollup(toRollup(n));
       out.push(

@@ -226,6 +226,18 @@ Taken from advancedcomputertechnology.com: primary `hsl(18 97% 57%)` = `#FC6A28`
 - `sidebar-shell.tsx` (dark sidebar, logo, phone menu that closes when a page opens), `nav.tsx` (line icons), `app/login/page.tsx` (split brand panel).
 - Assets: `public/brand/act-logo.png` (cropped from the site's logo), `app/icon.png` and `app/apple-icon.png`, fonts in `app/fonts` loaded with `next/font/local` (no network needed at build or run time). `proxy.ts` lets the brand images through when signed out so the login page can show them.
 
+### Performance
+
+Reviewed on a generated data set of about two years (3 squads, 6 lines of business, 36 members, 60 sprints of which 48 closed, 3,500 work items, 5,900 history rows). Rules the code follows so pages do not slow down as history grows:
+
+- **The analytics loader (`loadAnalytics`) reads open work only.** Closed sprints use the numbers saved when they closed, so only the items, commitments, member plans, baselines and sprint history of open sprints (and the sprint being closed) are read, plus the parents of those items in one more query. Capacity is not recalculated for closed sprints. Per-sprint lists are grouped once (no filtering of every item for every sprint) and a member's hour pools are worked out once. The output is identical to the old loader (compared field by field on the large data set); it went from 123 ms to 32 ms there.
+- **The Backlog hides finished items by default** (`done=1` shows them) and reads only the columns it shows; the "new item" form offers open items only as parents.
+- **Bulk writes.** `moveItemsToSprint` moves any number of stories (with their open tasks) in four statements: closing a sprint, deleting planned sprints. The Excel import works out numbers, ranks and sprints in memory and writes with `createMany` (with UUIDs it creates itself). Accepting timeline dates replaces the baselines in two statements.
+- **Independent queries run together** (`Promise.all`): the session's user and idle setting, the standup page's history, the item page's editors, the board's cards and the sprint page's stories (read together with the analytics), the daily plan's finished tasks. The board reads only the line's epics and features and the sprint's own stories instead of every item of the line.
+- **`src/app/(app)/loading.tsx`** shows a placeholder as soon as a link is clicked.
+
+Page times on that data set, before → after (local database, median of 3): Dashboard 337 → 170 ms, Backlog 640 → 273 ms, Sprints 153 → 76 ms, sprint page 148 → 90 ms, Board 128 → 52 ms, Daily plan 158 → 90 ms, Reports 147 → 104 ms. On SQL Server 2022 with the same data (the database ACT will use), the loader went from 248 to 72 ms and the pages: Dashboard 293 → 134 ms, Backlog 785 → 456 ms, Sprints 283 → 95 ms, sprint page 330 → 127 ms, Board 280 → 123 ms, Timeline 465 → 278 ms, Daily plan 270 → 115 ms, Reports 306 → 157 ms. The Timeline and the Backlog are now limited by how much open work they show (277 open tasks with their edit controls; 1,471 open backlog items).
+
 ## 5. Capacity and scheduling algorithm
 
 **Daily hours of a member in a squad**
