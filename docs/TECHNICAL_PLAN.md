@@ -236,7 +236,7 @@ Reviewed on a generated data set of about two years (3 squads, 6 lines of busine
 - **Independent queries run together** (`Promise.all`): the session's user and idle setting, the standup page's history, the item page's editors, the board's cards and the sprint page's stories (read together with the analytics), the daily plan's finished tasks. The board reads only the line's epics and features and the sprint's own stories instead of every item of the line.
 - **`src/app/(app)/loading.tsx`** shows a placeholder as soon as a link is clicked.
 
-Page times on that data set, before → after (local database, median of 3): Dashboard 337 → 170 ms, Backlog 640 → 273 ms, Sprints 153 → 76 ms, sprint page 148 → 90 ms, Board 128 → 52 ms, Daily plan 158 → 90 ms, Reports 147 → 104 ms. The Timeline (about 300 ms) and the Backlog are now limited by how much open work they show.
+Page times on that data set, before → after (local database, median of 3): Dashboard 337 → 170 ms, Backlog 640 → 273 ms, Sprints 153 → 76 ms, sprint page 148 → 90 ms, Board 128 → 52 ms, Daily plan 158 → 90 ms, Reports 147 → 104 ms. On SQL Server 2022 with the same data (the database ACT will use), the loader went from 248 to 72 ms and the pages: Dashboard 293 → 134 ms, Backlog 785 → 456 ms, Sprints 283 → 95 ms, sprint page 330 → 127 ms, Board 280 → 123 ms, Timeline 465 → 278 ms, Daily plan 270 → 115 ms, Reports 306 → 157 ms. The Timeline and the Backlog are now limited by how much open work they show (277 open tasks with their edit controls; 1,471 open backlog items).
 
 ## 5. Capacity and scheduling algorithm
 
