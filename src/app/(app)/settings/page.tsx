@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { WEEKDAYS, formatDate, toISODate } from "@/lib/dates";
 import { addHoliday, deleteHoliday, updateSecuritySettings, updateSettings } from "@/lib/actions/settings";
 import { SECURITY_LIMITS } from "@/lib/sign-in-security";
+import { addProduct, updateProduct } from "@/lib/actions/utilization";
 import { ActionForm, DeleteButton, SubmitButton } from "@/components/ui/forms";
 import { Card, Empty, Field, Input, PageHeader, Table, Td, Th } from "@/components/ui";
 import { Can } from "@/components/edit-only";
@@ -12,9 +13,10 @@ import { Can } from "@/components/edit-only";
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const me = await requirePageAccess("settings.view");
   const { year } = (await searchParams) as { year?: string };
-  const [settings, holidays] = await Promise.all([
+  const [settings, holidays, products] = await Promise.all([
     getSettings(),
     db.holiday.findMany({ orderBy: { date: "asc" } }),
+    db.product.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], include: { _count: { select: { entries: true } } } }),
   ]);
   const years = [...new Set(holidays.map((h) => h.date.getUTCFullYear()))].sort();
   const shown = year ? holidays.filter((h) => String(h.date.getUTCFullYear()) === year) : holidays;
@@ -65,6 +67,41 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             </p>
             <SubmitButton>Save sign-in security</SubmitButton>
           </ActionForm>
+        </Card>
+
+        <Card title="Products (for utilization)" className="lg:col-span-2">
+          <p className="mb-3 text-sm text-slate-600">
+            The products members can be recorded on in <strong>Utilization</strong>, in the order of the monthly Excel sheet. Switch a product off
+            instead of removing it: its history stays in the reports.
+          </p>
+          {products.length === 0 ? (
+            <Empty>No products yet.</Empty>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {products.map((p) => (
+                <li key={p.id} className="py-2">
+                  <ActionForm version={p.updatedAt.toISOString()} action={updateProduct} className="flex flex-wrap items-center gap-2" resetOnSuccess={false}>
+                    <input type="hidden" name="id" value={p.id} />
+                    <Input name="sortOrder" type="number" min={0} max={999} step={1} defaultValue={p.sortOrder} className="w-20" aria-label={`Order of ${p.name}`} />
+                    <Input name="name" required maxLength={100} defaultValue={p.name} className="min-w-0 flex-1 sm:max-w-xs" aria-label="Product name" />
+                    <label className="flex items-center gap-1.5 text-sm text-slate-700">
+                      <input type="checkbox" name="active" defaultChecked={p.active} /> Active
+                    </label>
+                    <span className="text-xs text-slate-400">{p._count.entries} day selection(s)</span>
+                    <Can perm="settings.manage"><SubmitButton>Save</SubmitButton></Can>
+                  </ActionForm>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Can perm="settings.manage">
+            <ActionForm action={addProduct} className="mt-4 flex flex-wrap items-end gap-2" successMessage="Product added.">
+              <Field label="New product" className="min-w-0 flex-1 sm:max-w-xs">
+                <Input name="name" required maxLength={100} placeholder="e.g. FATORTY OMAN" />
+              </Field>
+              <SubmitButton>Add product</SubmitButton>
+            </ActionForm>
+          </Can>
         </Card>
 
         <Card title="Public holidays">
