@@ -46,3 +46,16 @@ describe("switched-off features (Releases)", () => {
     expect(firstAllowedPath(new Set(["releases.view", "board.view"]))).toBe("/board");
   });
 });
+
+describe("which menu page a path belongs to", () => {
+  it("matches the page and its sub-pages, never the dashboard by prefix", async () => {
+    const { pageFor } = await import("./permissions");
+    expect(pageFor("/")?.path).toBe("/");
+    expect(pageFor("/sprints/abc")?.path).toBe("/sprints");
+    expect(pageFor("/sprints")?.anyOf).toEqual(["sprints.view"]);
+    expect(pageFor("/users/u1")?.anyOf).toEqual(["users.manage"]);
+    expect(pageFor("/profile")).toBeUndefined();
+    expect(pageFor("/items/x")).toBeUndefined();
+    expect(pageFor("/squadsx")).toBeUndefined();
+  });
+});

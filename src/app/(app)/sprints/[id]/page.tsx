@@ -22,35 +22,36 @@ export default async function SprintPage({ params, searchParams }: PageProps<"/s
   const me = await requirePageAccess("sprints.view");
   const { id } = await params;
   const { q } = (await searchParams) as { q?: string };
-  const a = await loadAnalytics();
-  const s = a.sprints.find((x) => x.id === id);
-  if (!s) notFound();
-  const sum = s.summary;
-  const edit = await can("sprints.manage");
-  const editable = s.state !== "CLOSED" && edit;
-
-  const lob = await db.lineOfBusiness.findUniqueOrThrow({ where: { id: s.lobId } });
-  const [inSprint, candidates] = await Promise.all([
+  // The sprint's own stories only need its id, so they are read together with the analytics.
+  const [a, edit, inSprint] = await Promise.all([
+    loadAnalytics(),
+    can("sprints.manage"),
     db.workItem.findMany({
       where: { sprintId: id, type: { in: ["STORY", "BUG"] } },
       orderBy: [{ rank: "asc" }, { number: "asc" }],
       include: { children: { where: { type: "TASK" }, select: { estimateHours: true, status: true, sprintId: true } } },
     }),
-    editable
-      ? db.workItem.findMany({
-          where: {
-            lobId: s.lobId,
-            type: { in: ["STORY", "BUG"] },
-            sprintId: null,
-            status: { not: "DONE" },
-            ...(q ? { title: { contains: q, mode: "insensitive" as const } } : {}),
-          },
-          orderBy: [{ priority: "asc" }, { rank: "asc" }, { number: "asc" }],
-          include: { children: { where: { type: "TASK" }, select: { estimateHours: true, status: true } } },
-          take: 100,
-        })
-      : Promise.resolve([]),
   ]);
+  const s = a.sprints.find((x) => x.id === id);
+  if (!s) notFound();
+  const sum = s.summary;
+  const editable = s.state !== "CLOSED" && edit;
+  const lob = { key: s.lobKey };
+
+  const candidates = editable
+    ? await db.workItem.findMany({
+        where: {
+          lobId: s.lobId,
+          type: { in: ["STORY", "BUG"] },
+          sprintId: null,
+          status: { not: "DONE" },
+          ...(q ? { title: { contains: q, mode: "insensitive" as const } } : {}),
+        },
+        orderBy: [{ priority: "asc" }, { rank: "asc" }, { number: "asc" }],
+        include: { children: { where: { type: "TASK" }, select: { estimateHours: true, status: true } } },
+        take: 100,
+      })
+    : [];
 
   const hoursOf = (kids: { estimateHours: number | null; status: string }[], onlyOpen = false) =>
     kids.filter((k) => !onlyOpen || k.status !== "DONE").reduce((sum, k) => sum + (k.estimateHours ?? 0), 0);

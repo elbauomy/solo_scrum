@@ -40,14 +40,17 @@ export async function endSession(): Promise<void> {
 const loadSession = cache(async (): Promise<{ user: CurrentUser | null; idle: boolean }> => {
   const session = await readSession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!session) return { user: null, idle: false };
-  const user = await db.user.findUnique({
-    where: { id: session.userId },
-    include: { role: { include: { permissions: { select: { permission: true } } } } },
-  });
+  // The user (with role and permissions) and the idle setting are read side by side.
+  const [user, setting] = await Promise.all([
+    db.user.findUnique({
+      where: { id: session.userId },
+      include: { role: { include: { permissions: { select: { permission: true } } } } },
+    }),
+    db.setting.findUnique({ where: { id: 1 }, select: { idleMinutes: true } }),
+  ]);
   if (!user || !user.active || user.sessionVersion !== session.version) return { user: null, idle: false };
   // Idle timeout (BR-58): the previous request was longer ago than the setting.
   const last = Number((await headers()).get(ACTIVITY_HEADER) || NaN);
-  const setting = await db.setting.findUnique({ where: { id: 1 }, select: { idleMinutes: true } });
   if (isIdleExpired(Number.isFinite(last) ? last : null, Date.now(), setting?.idleMinutes ?? 120)) return { user: null, idle: true };
   const isAdmin = user.role.builtIn;
   return { idle: false, user: {

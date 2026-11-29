@@ -4,11 +4,14 @@ import { itemKey } from "./work-items";
 import type { LobOption, MemberOption, ParentOption } from "@/components/work-items/new-item-form";
 
 /** Options for the "new item" form: LOBs, possible parents, and members per squad. */
-export async function loadItemFormOptions(lobIds?: string[]) {
+export async function loadItemFormOptions(lobIds?: string[], scope?: { squadId?: string; lobId?: string }) {
+  // `scope` narrows by squad and line of business in the query itself, so callers need not look the lines up first.
+  const lobWhere = { ...(lobIds ? { id: { in: lobIds } } : {}), ...(scope?.squadId ? { squadId: scope.squadId } : {}), ...(scope?.lobId ? { id: scope.lobId } : {}) };
   const [lobs, items, memberships] = await Promise.all([
-    db.lineOfBusiness.findMany({ where: lobIds ? { id: { in: lobIds } } : undefined, orderBy: { name: "asc" } }),
+    db.lineOfBusiness.findMany({ where: lobWhere, orderBy: { name: "asc" } }),
     db.workItem.findMany({
-      where: { type: { in: ["EPIC", "FEATURE", "STORY", "BUG"] }, ...(lobIds ? { lobId: { in: lobIds } } : {}) },
+      // Finished items are not offered as parents for new work.
+      where: { type: { in: ["EPIC", "FEATURE", "STORY", "BUG"] }, status: { not: "DONE" }, lob: lobWhere },
       orderBy: [{ lobId: "asc" }, { number: "asc" }],
       select: { id: true, number: true, title: true, type: true, lobId: true, lob: { select: { key: true } } },
     }),

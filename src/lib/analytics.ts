@@ -22,6 +22,18 @@ import {
   type TaskPlan,
 } from "./planning";
 import { itemKey } from "./work-items";
+import { RELEASES_ENABLED } from "./features";
+
+function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const list = out.get(k);
+    if (list) list.push(r);
+    else out.set(k, [r]);
+  }
+  return out;
+}
 
 /** Everything we know about one sprint. Saved as JSON when the sprint is closed. */
 export type SprintSummary = SprintMetrics & {
@@ -148,31 +160,45 @@ type ItemRow = {
   createdAt: Date;
 };
 
+const ITEM_SELECT = {
+  id: true, type: true, number: true, title: true, status: true, rank: true, lobId: true, parentId: true, sprintId: true,
+  assigneeId: true, estimateHours: true, blocked: true, doneAt: true, createdAt: true,
+} as const;
+
 export async function loadAnalytics(opts: { asClosed?: string } = {}): Promise<Analytics> {
   const today = todayUTC();
-  const [settings, holidays, squads, lobs, members, sprintRows, items, baselines, releaseRows, sprintHistory, memberPlans, pauseRows] = await Promise.all([
+  // Closed sprints use the numbers saved when they closed, so only open sprints (and the one being closed) need their
+  // work items, commitments, plans and history. This keeps every page as fast in year three as in week one.
+  const liveSprint = { OR: [{ state: { not: "CLOSED" as const } }, ...(opts.asClosed ? [{ id: opts.asClosed }] : [])] };
+  const inLiveSprint = { sprint: { is: liveSprint } };
+  const [settings, holidays, squads, lobs, members, sprintRows, liveItems, commitmentRows, baselines, releaseRows, sprintHistory, memberPlans, pauseRows] = await Promise.all([
     getSettings(),
     db.holiday.findMany(),
     db.squad.findMany({ orderBy: { name: "asc" } }),
     db.lineOfBusiness.findMany({ orderBy: { name: "asc" } }),
     db.member.findMany({ orderBy: { name: "asc" }, include: { memberships: { include: { lobAllocations: true } }, leaves: true } }),
-    db.sprint.findMany({ include: { shares: true, commitments: true }, orderBy: [{ startDate: "asc" }, { name: "asc" }] }),
-    db.workItem.findMany({
-      select: {
-        id: true, type: true, number: true, title: true, status: true, rank: true, lobId: true, parentId: true, sprintId: true,
-        assigneeId: true, estimateHours: true, blocked: true, doneAt: true, createdAt: true,
-      },
-    }) as Promise<ItemRow[]>,
-    db.taskBaseline.findMany(),
-    db.release.findMany({ include: { changes: { orderBy: { changedAt: "desc" } } }, orderBy: { targetDate: "asc" } }),
+    db.sprint.findMany({ include: { shares: true }, orderBy: [{ startDate: "asc" }, { name: "asc" }] }),
+    db.workItem.findMany({ where: inLiveSprint, select: ITEM_SELECT }) as Promise<ItemRow[]>,
+    db.sprintCommitment.findMany({ where: { sprint: liveSprint } }),
+    db.taskBaseline.findMany({ where: { workItem: inLiveSprint } }),
+    RELEASES_ENABLED ? db.release.findMany({ include: { changes: { orderBy: { changedAt: "desc" } } }, orderBy: { targetDate: "asc" } }) : Promise.resolve([]),
     db.workItemHistory.findMany({
-      where: { field: "sprint" },
+      where: { field: "sprint", workItem: inLiveSprint },
       select: { workItemId: true, newValue: true, changedAt: true },
       orderBy: { changedAt: "asc" },
     }),
-    db.sprintMemberPlan.findMany(),
+    db.sprintMemberPlan.findMany({ where: { sprint: liveSprint } }),
     db.sprintPause.findMany({ orderBy: { startDate: "asc" } }),
   ]);
+  // Parents of those items, and items committed to an open sprint that have left it since, are read in one more step.
+  const loaded = new Set(liveItems.map((i) => i.id));
+  const missing = [...new Set([...liveItems.map((i) => i.parentId), ...commitmentRows.map((c) => c.workItemId)])].filter((id): id is string => id != null && !loaded.has(id));
+  const items: ItemRow[] = missing.length
+    ? [...liveItems, ...((await db.workItem.findMany({ where: { id: { in: missing } }, select: ITEM_SELECT })) as ItemRow[])]
+    : liveItems;
+  const commitmentsBySprint = groupBy(commitmentRows, (c) => c.sprintId);
+  const tasksBySprint = groupBy(items.filter((i) => i.type === "TASK" && i.sprintId), (i) => i.sprintId!);
+  const plansBySprint = groupBy(memberPlans, (p) => p.sprintId);
 
   const cal: WorkCalendar = { workingDays: settings.workingDays, holidays: new Set(holidays.map((h) => toISODate(h.date))) };
   const lobById = new Map(lobs.map((l) => [l.id, l]));
@@ -209,11 +235,16 @@ export async function loadAnalytics(opts: { asClosed?: string } = {}): Promise<A
 
   const leavesOf = (memberId: string): LeaveRange[] => memberById.get(memberId)?.leaves ?? [];
   /** Squad hours of a member, split into the pool reserved for one LOB and the shared pool. */
+  const poolCache = new Map<string, ReturnType<typeof poolsFor>>();
   const poolsOf = (memberId: string, squadId: string, lobId: string) => {
+    const key = `${memberId}|${squadId}|${lobId}`;
+    const hit = poolCache.get(key);
+    if (hit) return hit;
     const ms = memberById.get(memberId)?.memberships.find((m) => m.squadId === squadId);
-    if (!ms) return { lobWeekly: 0, sharedWeekly: 0 };
-    const allocations = Object.fromEntries(ms.lobAllocations.filter((x) => lobById.get(x.lobId)?.squadId === squadId).map((x) => [x.lobId, x.weeklyHours]));
-    return poolsFor(ms.weeklyHours, allocations, lobId);
+    const allocations = ms ? Object.fromEntries(ms.lobAllocations.filter((x) => lobById.get(x.lobId)?.squadId === squadId).map((x) => [x.lobId, x.weeklyHours])) : {};
+    const pools = ms ? poolsFor(ms.weeklyHours, allocations, lobId) : { lobWeekly: 0, sharedWeekly: 0 };
+    poolCache.set(key, pools);
+    return pools;
   };
 
   // ---- capacity of each member in each sprint ----
@@ -222,6 +253,7 @@ export async function loadAnalytics(opts: { asClosed?: string } = {}): Promise<A
   const planOf = new Map(memberPlans.map((p) => [`${p.sprintId}|${p.memberId}`, p]));
   const calculated = new Map<string, { byMember: Record<string, number>; overAllocated: boolean }>();
   for (const s of sprintRows) {
+    if (s.state === "CLOSED" && s.id !== opts.asClosed) continue; // its capacity was saved when it closed
     const lob = lobById.get(s.lobId)!;
     const squadSpans = spansBySquad.get(lob.squadId) ?? [];
     const span = squadSpans.find((x) => x.id === s.id)!;
@@ -387,11 +419,11 @@ export async function loadAnalytics(opts: { asClosed?: string } = {}): Promise<A
     // Paused days do not count as working days of this sprint (burndown ideal line, time elapsed).
     const paused = pausedDayKeys(pausesOf(s.id).map((p) => ({ start: p.startDate, end: p.resumedOn ? addDays(p.resumedOn, -1) : null })), s.startDate, s.endDate, today);
     const sprintCal: WorkCalendar = paused.size ? { workingDays: cal.workingDays, holidays: new Set([...cal.holidays, ...paused]) } : cal;
-    const sprintTasks = items.filter((i) => i.type === "TASK" && i.sprintId === s.id);
+    const sprintTasks = tasksBySprint.get(s.id) ?? [];
     const committed: Record<string, number> = {};
     let committedItems = 0;
     let carriedOverItems = 0;
-    for (const c of s.commitments) {
+    for (const c of commitmentsBySprint.get(s.id) ?? []) {
       const it = itemById.get(c.workItemId);
       if (!it) continue;
       if (it.type === "TASK") committed[c.workItemId] = c.hours;
@@ -428,7 +460,7 @@ export async function loadAnalytics(opts: { asClosed?: string } = {}): Promise<A
     const capacityByMember: Record<string, number> = { ...calc.byMember };
     const overAllocated = calc.overAllocated;
     const planDetails: NonNullable<SprintSummary["plans"]> = {};
-    for (const p of memberPlans.filter((x) => x.sprintId === s.id)) {
+    for (const p of plansBySprint.get(s.id) ?? []) {
       capacityByMember[p.memberId] = p.capacityHours;
       planDetails[p.memberId] = { availabilityPct: p.availabilityPct, initial: p.initialHours, meetings: p.meetingsHours, vacation: p.vacationHours, excuses: p.excuseHours, other: p.otherHours };
     }

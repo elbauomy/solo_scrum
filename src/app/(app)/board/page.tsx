@@ -83,10 +83,24 @@ export default async function BoardPage({ searchParams }: PageProps<"/board">) {
   }
 
   // Epic / Feature filter is chosen from the sprint's own LOB.
-  const lobItems = await db.workItem.findMany({
-    where: { lobId: sprint.lobId },
-    select: { id: true, number: true, title: true, type: true, parentId: true },
-  });
+  // Only what the board needs: the line's epics and features, and the stories and bugs of this sprint (or that own a
+  // task in it), read together with the cards, instead of every item the line ever had.
+  const [lobItems, rows] = await Promise.all([
+    db.workItem.findMany({
+      where: {
+        lobId: sprint.lobId,
+        OR: [
+          { type: { in: ["EPIC", "FEATURE"] } },
+          { type: { in: ["STORY", "BUG"] }, OR: [{ sprintId: sprint.id }, { children: { some: { sprintId: sprint.id } } }] },
+        ],
+      },
+      select: { id: true, number: true, title: true, type: true, parentId: true },
+    }),
+    db.workItem.findMany({
+      where: { sprintId: sprint.id, type: level === "tasks" ? "TASK" : { in: ["STORY", "BUG"] } },
+      orderBy: [{ rank: "asc" }, { number: "asc" }],
+    }),
+  ]);
   const byId = new Map(lobItems.map((i) => [i.id, i]));
   const scopeOptions = lobItems.filter((i) => i.type === "EPIC" || i.type === "FEATURE");
   const ancestors = (id: string | null): string[] => {
@@ -99,10 +113,6 @@ export default async function BoardPage({ searchParams }: PageProps<"/board">) {
     return out;
   };
 
-  const rows = await db.workItem.findMany({
-    where: { sprintId: sprint.id, type: level === "tasks" ? "TASK" : { in: ["STORY", "BUG"] } },
-    orderBy: [{ rank: "asc" }, { number: "asc" }],
-  });
   const q = f.q?.trim().toLowerCase();
   const filtered = rows.filter((r) => {
     const parent = r.parentId ? byId.get(r.parentId) : undefined;
@@ -111,7 +121,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/board">) {
     if (f.blocked && !r.blocked) return false;
     if (f.assignee === "none" && r.assigneeId) return false;
     if (f.assignee && f.assignee !== "none" && r.assigneeId !== f.assignee) return false;
-    if (f.scope && !ancestors(r.id).includes(f.scope)) return false;
+    if (f.scope && r.id !== f.scope && !ancestors(r.parentId).includes(f.scope)) return false;
     if (q && !r.title.toLowerCase().includes(q) && !itemKey(sprint.lobKey, r.number).toLowerCase().startsWith(q)) return false;
     return true;
   });
