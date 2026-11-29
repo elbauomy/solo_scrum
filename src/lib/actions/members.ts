@@ -15,6 +15,14 @@ const memberSchema = z.object({
   role: z.string().trim().max(100, "Role is too long").default(""),
 });
 
+/** HR details shown in the monthly utilization sheet; all optional. */
+const hrSchema = z.object({
+  employeeCode: z.string().trim().max(30, "Employee code is too long"),
+  company: z.string().trim().max(100, "Company is too long"),
+  team: z.string().trim().max(100, "Team is too long"),
+  hiringDate: z.union([z.literal(""), isoDate]),
+});
+
 const weeklyHours = weeklyHoursSchema;
 
 export async function createMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -44,7 +52,16 @@ export async function updateMember(_prev: ActionState, formData: FormData): Prom
   try {
     const id = String(formData.get("id"));
     const data = memberSchema.parse({ name: formData.get("name"), role: formData.get("role") ?? "" });
-    await db.member.update({ where: { id }, data: { ...data, active: formData.get("active") === "on" } });
+    const hr = hrSchema.parse({
+      employeeCode: formData.get("employeeCode") ?? "",
+      company: formData.get("company") ?? "",
+      team: formData.get("team") ?? "",
+      hiringDate: formData.get("hiringDate") ?? "",
+    });
+    await db.member.update({
+      where: { id },
+      data: { ...data, ...hr, hiringDate: hr.hiringDate ? parseDate(hr.hiringDate) : null, active: formData.get("active") === "on" },
+    });
   } catch (err) {
     return toActionError(err);
   }

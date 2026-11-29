@@ -87,6 +87,12 @@ model Member {
   standups     StandupEntry[]
   /// The sign-in account of this member, if they have one
   user         User?
+  /// HR details shown in the monthly utilization sheet (all optional)
+  employeeCode String              @default("")
+  company      String              @default("")
+  team         String              @default("")
+  hiringDate   DateTime?           @db.Date
+  utilization  UtilizationEntry[]
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
 }
@@ -461,4 +467,35 @@ model AuditLog {
   @@index([at])
   @@index([userId, at])
   @@index([action, at])
+}
+
+/// ACT's finance products, used for project utilization (not the same list as the lines of business).
+model Product {
+  id        String             @id @default(cuid())
+  name      String             @unique
+  sortOrder Int                @default(0)
+  /// Switched-off products keep their history but are not offered any more
+  active    Boolean            @default(true)
+  entries   UtilizationEntry[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+}
+
+/// One selection of one member on one working day: a product with a type of work (RND, ADDON, SUPPORT), or with no
+/// product LEAVE, TRAINING or OTHER. A member's day is split equally between that day's selections.
+model UtilizationEntry {
+  id        String   @id @default(cuid())
+  memberId  String
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  kind      String
+  /// The signed-in user who saved the day
+  savedById String?
+  savedAt   DateTime @default(now())
+
+  @@index([date, memberId])
+  @@index([memberId, date])
+  @@index([productId])
 }

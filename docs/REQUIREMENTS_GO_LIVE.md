@@ -13,7 +13,7 @@ Save this file in the repository as `docs/REQUIREMENTS_GO_LIVE.md` and work from
   database**. No data is copied from Neon.
 - `main` (PostgreSQL on Neon, deployed to Vercel) stays live until go-live.
 - Sign-in at go-live is **local user name and password only**. Microsoft sign-in (BR-53) stays built and switched off.
-- This file covers five requirements: **BR-57, BR-58, BR-37, BR-28, BR-61**. Everything in section 12 is out of scope:
+- This file covers five requirements: **BR-57, BR-58, Project utilization (which replaced BR-37), BR-28, BR-61**. Everything in section 12 is out of scope:
   do not build it.
 
 ---
@@ -44,8 +44,8 @@ Save this file in the repository as `docs/REQUIREMENTS_GO_LIVE.md` and work from
 | 0 | Push the SQL Server version of users and roles (section 4) | Yes |
 | 1 | BR-57 Audit log | Yes |
 | 2 | BR-58 Sign-in protection (writes to the audit log) | Yes |
-| 3 | BR-37 Attendance | Yes |
-| 4 | BR-28 Sprint report (uses BR-37) | Yes |
+| 3 | Project utilization (replaces BR-37 Attendance, which was dropped) | Yes |
+| 4 | BR-28 Sprint report | Yes |
 | 5 | BR-61 phase 1: fill standup from an uploaded transcript file | No |
 | 6 | BR-61 phase 2: fetch transcripts from Microsoft Graph, switched off until IT approves | No |
 
@@ -185,57 +185,58 @@ the limit and renews on each request; settings outside the allowed range are rej
 
 ---
 
-## 7. BR-37 Attendance
+## 7. Project utilization (replaces BR-37)
 
-**Requirement.** Track each member's working days and absence days without recording any reason. ACT's HR system holds
-reasons; Solo Scrum does not.
+**Change of plan (29 Nov 2026).** The product owner dropped BR-37 Attendance: full/half days off and the attendance
+report are not built, the standup Off checkbox stays as it is today. In its place:
 
-### 7.1 Marking a member off
+**Requirement.** Record, every working day after the standup, which products each member works on, and produce at the
+end of the month the department's utilization sheet (how many working days each member gave to each product), in the
+layout of ACT's "Utilization Report" workbook.
 
-- The standup page keeps its **Off** checkbox per member. When ticked, choose **Full day** (default) or **Half day**.
-- The **reason field is removed** from the standup screens. Stop writing it; leave the column in place (rule 2.2). If
-  the leave form on the member page has a reason or note field, remove it from the screens the same way.
-- Off applies to the member for that date in every squad: ticking it in one squad's standup shows it ticked in the
-  member's other squads for that date, and unticking it anywhere unticks it everywhere.
-- Off can only be ticked on working days. On days that are not working days in Settings, or are public holidays, the
-  checkbox is disabled.
-- A member off for a full day has their status and blockers fields disabled for that date. A half day leaves them
-  enabled.
-- **Capacity and timeline:** check how the Off checkbox affects capacity and the timeline today and keep that
-  behaviour. Where it removes a day's hours, a half day removes half of them.
-- Leave entered on the member page (BR-05) is unchanged and is not counted in attendance.
+### 7.1 Products
 
-### 7.2 Calculations (for one member and one period)
+- A list of **products** kept in Solo Scrum (not the lines of business), because the report must use ACT's finance
+  product names: MAESTRO, SONATA, FATORTY EGYPT, FATORTY KSA, FATORTY UAE, FISCAL - CAPO VERDE, FISCAL - CONGO DRC,
+  FISCAL - IVORY COAST, FISCAL - RWANDA, FISCAL - TUNISIA, ACT PRO, Tia Xanadu, INTEGRATION TOOLS, ACT Business Plan
+  (from the reference workbook). Add, rename, re-order and switch off products; a switched-off product keeps its
+  history.
+- Each selection also has a **type of work: R&D, Add-On or Support**.
+- Besides products, a day can be marked **Leave**, **Training** or **Other** (the workbook's "Misc." columns).
 
-| Measure | Rule |
-|---|---|
-| Working days | Dates in the period that are working days in Settings and are not public holidays |
-| Full days off | Working days marked Off, Full day |
-| Half days off | Working days marked Off, Half day |
-| Absence days | Full days off + 0.5 × half days off |
-| Days worked | Working days − absence days |
-| Attendance % | Days worked ÷ working days × 100, one decimal place; shown as "–" when there are no working days |
+### 7.2 Recording a day
 
-### 7.3 Attendance report (new, on the Reports page)
+- New page **Utilization**: choose the date (today by default, Cairo time) and optionally a squad; one row per active
+  member.
+- For each member, tick one or more product + type selections (or Leave / Training / Other). **"Same as previous day"**
+  copies the member's selections from their last recorded working day.
+- A member's day is **split equally** between their selections: two selections = 0.5 day each, three = ⅓ each.
+- Only working days (Settings working days, not public holidays) can be recorded.
+- Each entry keeps who saved it and when. Product list changes go to the audit log as settings changes.
 
-- **Period:** by sprint (choose LOB, then sprint; the period runs from the sprint's start date to its end date,
-  including any end date moved on resume) or by month (choose the month).
-- **Filters:** squad, member.
-- **Members listed:** by sprint, the members with capacity in that sprint; by month, the members of the chosen squad,
-  or every member when no squad is chosen.
-- **Columns:** Member, Squads, Working days, Full days off, Half days off, Absence days, Days worked, Attendance %.
-  A totals row at the bottom.
-- Opening a member's row lists the dates they were off, each marked Full day or Half day.
-- Export to Excel and print to PDF, like the other reports. Uses the existing Reports permissions.
+### 7.3 Member details
 
-### 7.4 Capacity report
+New optional fields on each member, shown in the report: **Employee code, Company** (e.g. ACT Egypt, ACT International),
+**Team** (e.g. Back-End, QC) and **Hiring date**. No salary or cost figures are kept in Solo Scrum.
 
-Add an **Absence days** column for the sprint or period the report shows.
+### 7.4 Monthly report
 
-### 7.5 Unit tests
+- Choose the month (and optionally a squad). On screen: one row per member with utilized days per product, Leaves,
+  Training, Other, **Utilized days** (sum) and **Un-utilized days** (working days of the month − utilized days), and a
+  totals row.
+- **Export to Excel** in the reference layout: a *Setup* sheet (department, month, monthly days, days off, holidays,
+  working days) and a *Utilization_Breakdown* sheet: Code, Name, Property, Team, Hiring Date; then for every product
+  the three columns R&D / Add-On / Support under the product name; then Misc.: Leaves, Training, Other; then Utilized
+  Days and Un-Utilized Days; a Total row. Days are shown to two decimal places.
 
-The calculations in 7.2, including half days, holidays, non-working days and a period with no working days; Off
-shared across a member's squads for the same date; Off rejected on non-working days.
+### 7.5 Permissions
+
+New group **Utilization**: *View and export* and *Record days*. Products are managed with the Settings permission.
+
+### 7.6 Unit tests
+
+Working days of a month with weekends and holidays; equal split for 1, 2 and 3 selections; month totals and
+un-utilized days; recording refused on a non-working day; "same as previous day".
 
 ---
 
@@ -275,15 +276,14 @@ Every section always appears; when it has no rows it says "None".
    | Carried over | Number of stories not Done, and their open task hours |
    | Bugs | Bugs created during the sprint, and bugs Done during the sprint |
    | Blocked items | Items that were blocked at any time during the sprint |
-   | Absence days | Total absence days of the sprint's members (BR-37) |
    | Pauses | Number of pauses and working days lost |
 
 3. **Stories.** ID, title, task assignees, committed hours, completed hours, open hours, status, added after start
    (Yes/No), carried over (Yes/No), blocked during the sprint (Yes/No).
 4. **Scope change.** Items added after the start and items removed after the start, each with date and hours; tasks
    re-estimated after the start, with old and new hours (from the task baselines).
-5. **Team capacity and attendance.** Per member: capacity hours in the sprint, assigned hours, load %, completed hours,
-   full days off, half days off, absence days, days worked (BR-37).
+5. **Team capacity.** Per member: capacity hours in the sprint, assigned hours, load %, completed hours. (Attendance
+   columns were dropped with BR-37.)
 6. **Bugs.** ID, title, parent story, status, created in the sprint (Yes/No), Done in the sprint (Yes/No).
 7. **Blocked items.** ID, title, blocked reason, date blocked, date unblocked (or "Still blocked"), working days
    blocked. Built from work item history.
@@ -330,7 +330,7 @@ settings exist. Neither phase blocks go-live.
    ignored speakers list (for example the facilitator). Ignored speakers are skipped silently afterwards; the list can
    be edited on the squad page.
 5. **For every member of the squad on that date:**
-   - Off for a full day (BR-37): skip; no status.
+   - Marked Off on the standup page: skip; no status.
    - Spoke: status = their text, marked as coming from Teams.
    - Did not speak: status = **No update**, marked as coming from Teams.
    - Blockers are never filled; they are set by hand.
@@ -446,7 +446,8 @@ detection and refusal; choosing transcripts by Cairo date; each error case in 9.
 | Daily Standup | "Write statuses" renamed "Write and correct statuses"; new "Fill from Teams" (BR-61) |
 | Users | Unlock is part of the existing *Manage users* (BR-58) |
 | Settings | Sign-in security is part of the existing Settings edit permission (BR-58) |
-| Reports | Attendance and Sprint report use the existing Reports permissions (BR-37, BR-28) |
+| Reports | Sprint report uses the existing Reports permissions (BR-28) |
+| Utilization | New group: View and export; Record days (Project utilization) |
 | Squads, Members | Teams name, meeting link, organizer, fetch time and ignored speakers use the existing edit permissions (BR-61) |
 
 ---
@@ -460,7 +461,9 @@ Each change needs a PostgreSQL migration on `main` and a SQL Server migration on
 | New: audit log | Entries described in 5.2 | BR-57 |
 | User | Failed sign-in count; locked until | BR-58 |
 | Setting | Minimum password length; failed sign-ins before lock; lock minutes; idle minutes | BR-58 |
-| Standup (or a new member-and-date table) | Off as full or half day, per member and date across squads; reason no longer used | BR-37 |
+| New: products | Name, order, active | Project utilization |
+| New: utilization entries | Member, date, product (or Leave / Training / Other), type of work, who changed it | Project utilization |
+| Member | Employee code, company, team, hiring date | Project utilization |
 | Member | Teams name | BR-61 |
 | Squad | Standup meeting link; organizer user ID; meeting ID found in Graph; fetch-after time; ignored speakers | BR-61 |
 | StandupEntry | Source (typed or Teams); transcript text; filled at; edited by; edited at; status field wide enough | BR-61 |

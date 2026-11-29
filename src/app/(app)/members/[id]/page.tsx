@@ -67,6 +67,20 @@ export default async function MemberPage({ params }: PageProps<"/members/[id]">)
               <Field label="Role">
                 <Input name="role" maxLength={100} defaultValue={member.role} />
               </Field>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Employee code" hint="Shown in the utilization sheet">
+                  <Input name="employeeCode" maxLength={30} defaultValue={member.employeeCode} />
+                </Field>
+                <Field label="Company" hint="e.g. ACT Egypt, ACT International">
+                  <Input name="company" maxLength={100} defaultValue={member.company} />
+                </Field>
+                <Field label="Team" hint="e.g. Back-End, Front-End, QC">
+                  <Input name="team" maxLength={100} defaultValue={member.team} />
+                </Field>
+                <Field label="Hiring date">
+                  <Input type="date" name="hiringDate" defaultValue={member.hiringDate ? toISODate(member.hiringDate) : ""} />
+                </Field>
+              </div>
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="active" defaultChecked={member.active} />
                 Active (inactive members are hidden from planning)
