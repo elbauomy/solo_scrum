@@ -9,6 +9,7 @@ import { getSecuritySettings } from "@/lib/settings";
 import { idleEndedMessage } from "@/lib/sign-in-security";
 import { firstAllowedPath } from "@/lib/permissions";
 import { ssoConfig } from "@/lib/sso";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 const SSO_MESSAGES: Record<string, string> = {
   "no-account": "Your Microsoft account is not linked to a user here. Ask an administrator to add your work email to your user.",
@@ -22,7 +23,7 @@ const SSO_MESSAGES: Record<string, string> = {
 export const metadata = { title: "Sign in · Solo Scrum" };
 
 const POINTS = [
-  ["Plan", "Squads, lines of business, sprints and releases in one place."],
+  ["Plan", `Squads, lines of business, sprints${RELEASES_ENABLED ? " and releases" : ""} in one place.`],
   ["Follow", "A timeline built automatically from everyone's availability."],
   ["Report", "Burndown, velocity and health scores, ready to export."],
 ];

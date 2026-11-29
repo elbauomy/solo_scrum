@@ -31,3 +31,18 @@ describe("permissions", () => {
     expect(hasAny(new Set(["a"]), ["b", "a"])).toBe(true);
   });
 });
+
+describe("switched-off features (Releases)", () => {
+  it("hides the Releases page and its permissions, but roles keep them for when it is switched back on", async () => {
+    const { RELEASES_ENABLED } = await import("./features");
+    const { VISIBLE_PERMISSION_GROUPS, isHiddenPermission } = await import("./permissions");
+    expect(RELEASES_ENABLED).toBe(false);
+    expect(PAGE_ACCESS.map((p) => p.path)).not.toContain("/releases");
+    expect(VISIBLE_PERMISSION_GROUPS.map((g) => g.key)).not.toContain("releases");
+    expect(isHiddenPermission("releases.manage")).toBe(true);
+    expect(isHiddenPermission("sprints.manage")).toBe(false);
+    expect(ALL_PERMISSIONS).toContain("releases.manage");
+    expect(normalizePermissions(["releases.manage"])).toEqual(["releases.view", "releases.manage"]);
+    expect(firstAllowedPath(new Set(["releases.view", "board.view"]))).toBe("/board");
+  });
+});

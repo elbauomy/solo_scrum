@@ -6,6 +6,7 @@ import { addDays, formatDate, toISODate } from "./dates";
 import { dateParam } from "./filters";
 import { cycleTimeDays, movingAverage } from "./planning";
 import { TYPE_LABEL, itemKey } from "./work-items";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 export type Col = { key: string; label: string; numeric?: boolean };
 export type Row = Record<string, string | number | null>;
@@ -23,7 +24,7 @@ export type ReportFilters = {
   type?: string;
 };
 
-export const REPORTS: { id: string; label: string }[] = [
+const ALL_REPORTS: { id: string; label: string }[] = [
   { id: "health", label: "Sprint health" },
   { id: "velocity", label: "Velocity" },
   { id: "burndown", label: "Burndown" },
@@ -33,6 +34,9 @@ export const REPORTS: { id: string; label: string }[] = [
   { id: "cycle", label: "Cycle time" },
   { id: "releases", label: "Release forecast" },
 ];
+
+/** The report tabs that are switched on (the release forecast follows the Releases switch). */
+export const REPORTS = ALL_REPORTS.filter((r) => RELEASES_ENABLED || r.id !== "releases");
 
 export type ReportBundle = {
   a: Analytics;
