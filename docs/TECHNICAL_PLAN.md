@@ -176,6 +176,10 @@ edited, have items moved, or be closed (closing ends the pause). A closed sprint
 day's hours (from `TaskPlan.byDay`, in schedule order), plus the tasks finished that day and the member's weekend, holiday or leave. Filters: squad, line of business,
 member, sprint, release, start date, number of days (1–28), members with no work, weekends and holidays. Excel export at `/api/export/daily-plan`.
 
+### Adding a member to several squads
+
+The Add member form lists every squad with a tick box (`SquadHoursPicker`, a client component). Ticking a squad shows its hours box, which starts with the hours not yet given to the other ticked squads (of a full week from Settings). It sends `squadId` (repeated) and `hours_<squadId>`. `createMember` checks the squads exist, then `parseSquadHours` (`src/lib/member-squads.ts`, unit-tested) requires valid hours (0–168) for each ticked squad and names the squad in any message. The member and all memberships are written in one `create`.
+
 ### Deleting
 
 `deleteMember` / `deleteMembers` (members cascade to squad hours, leave, sprint plans and standup notes; their tasks are unassigned),
@@ -205,6 +209,10 @@ The team plans each sprint in a spreadsheet (see the Sonata sheet "Sonata - Rele
 **Capacity and timeline.** When a `SprintMemberPlan` exists its `capacityHours` replaces the calculated capacity for that member in that sprint, so Load and Remaining match the sheet. The scheduler multiplies each task's available hours by `capacityHours ÷ calculated capacity` (efficiency), so meetings and vacation slow the timeline down. Dates, slips and overloads then fill in automatically from the hours.
 
 **Standup.** `StandupEntry.off` / `offReason` mark a day off. Saving it clears the status, adds a one-day `Leave` whose note starts with `Off - daily standup` (so it can be found and removed when unticked; a leave added on the member's page is shown but left alone), and sets the same flag on the member's notes in other squads for that day. `StandupEntry.status` holds the status typed by hand (plus optional blockers). Entries saved in the earlier yesterday / today format are shown as one status and converted the first time they are edited. The date defaults to the date on the user's own clock.
+
+### Releases (switched off)
+
+`src/lib/features.ts` holds `RELEASES_ENABLED = false`. With it off: `/releases` pages return 404 (a layout calls `notFound()`), the page is left out of `PAGE_ACCESS` (so it is not in the menu and never the page opened after sign-in), the release filter, dashboard stat and forecast card, the sprints list column, the sprint edit field (a hidden input keeps the sprint's release when it is saved) and the "Release forecast" report and export are hidden, and the release actions refuse with "Releases are switched off." The `releases` permission group is hidden on the Roles page, but stays in `ALL_PERMISSIONS`, and a role's release permissions are sent back as hidden inputs, so saving a role never drops them. Sprint imports still attach a release that already exists by name. Set the flag to `true` to restore everything; no database change either way.
 
 ### Azure DevOps sync (switched off)
 

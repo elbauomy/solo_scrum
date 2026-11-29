@@ -16,6 +16,7 @@ import { HealthBadge, HealthParts, LoadBar, SprintStateBadge, fmtH, healthText }
 import { StatusBadge, TypeBadge } from "@/components/work-items/badges";
 import { Badge, Card, Empty, Field, Input, LinkButton, PageHeader, Select, Stat, Table, Td, Textarea, Th } from "@/components/ui";
 import { Can } from "@/components/edit-only";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 export default async function SprintPage({ params, searchParams }: PageProps<"/sprints/[id]">) {
   const me = await requirePageAccess("sprints.view");
@@ -287,14 +288,19 @@ export default async function SprintPage({ params, searchParams }: PageProps<"/s
                   <Field label="End"><Input type="date" name="endDate" required defaultValue={toISODate(s.end)} readOnly={s.state === "CLOSED"} /></Field>
                 </div>
                 <Field label="Goal"><Textarea name="goal" maxLength={1000} defaultValue={s.goal} /></Field>
-                <Field label="Release">
-                  <Select name="releaseId" defaultValue={s.releaseId ?? ""}>
-                    <option value="">No release</option>
-                    {releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                  </Select>
-                </Field>
+                {RELEASES_ENABLED ? (
+                  <Field label="Release">
+                    <Select name="releaseId" defaultValue={s.releaseId ?? ""}>
+                      <option value="">No release</option>
+                      {releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </Select>
+                  </Field>
+                ) : (
+                  // Releases are switched off: keep the sprint's release as it is.
+                  <input type="hidden" name="releaseId" value={s.releaseId ?? ""} />
+                )}
                 {s.state === "CLOSED" ? (
-                  <p className="text-xs text-slate-500">A closed sprint keeps its dates because its results are saved. You can still change its name, goal and release.</p>
+                  <p className="text-xs text-slate-500">A closed sprint keeps its dates because its results are saved. You can still change its name, goal{RELEASES_ENABLED ? " and release" : ""}.</p>
                 ) : s.state !== "PLANNED" ? (
                   <p className="text-xs text-slate-500">Moving the dates of a running sprint does not change the capacity taken from the planning sheet.</p>
                 ) : null}

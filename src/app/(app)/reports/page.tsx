@@ -7,6 +7,7 @@ import { BurndownChart, GroupedBars } from "@/components/charts";
 import { PrintButton } from "@/components/print-button";
 import { ReportTableView } from "@/components/report-table";
 import { Card, Empty, PageHeader, tabClass } from "@/components/ui";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 type Q = ReportFilters & { report?: string };
 
@@ -70,10 +71,12 @@ export default async function ReportsPage({ searchParams }: PageProps<"/reports"
             <option value="">All members</option>
             {a.members.filter((m) => !f.squad || m.squadIds.includes(f.squad)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
-          <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
-            <option value="">Any release</option>
-            {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          {RELEASES_ENABLED && (
+            <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
+              <option value="">Any release</option>
+              {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          )}
           <select name="type" defaultValue={f.type ?? ""} className={selectCls} aria-label="Item type (cycle time)">
             <option value="">All item types</option>
             <option value="STORY">Stories</option>

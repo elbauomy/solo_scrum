@@ -9,6 +9,7 @@ import { ActionForm, SubmitButton } from "@/components/ui/forms";
 import { Card, Empty, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
 import { LobFields } from "@/components/entity-fields";
 import { Can } from "@/components/edit-only";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 export default async function LobsPage({ searchParams }: PageProps<"/lobs">) {
   const me = await requirePageAccess("lobs.view");
@@ -29,7 +30,7 @@ export default async function LobsPage({ searchParams }: PageProps<"/lobs">) {
   return (
     <RoleProvider readOnly={!me.permissions.has("lobs.manage")}>
     <>
-      <PageHeader title="Lines of Business" description="Each line of business (project) is owned by one squad and has its own sprints and releases." />
+      <PageHeader title="Lines of Business" description={`Each line of business (project) is owned by one squad and has its own sprints${RELEASES_ENABLED ? " and releases" : ""}.`} />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <Card

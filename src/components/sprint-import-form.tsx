@@ -7,6 +7,7 @@ import type { ActionState } from "@/lib/action-state";
 import type { PreviewMember, SprintImportPreview } from "@/lib/sprint-sheet";
 import { fmtH } from "@/components/sprint-ui";
 import { Badge, Button, Card, Select, Table, Td, Th, cn } from "@/components/ui";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 const STATUS: Record<PreviewMember["status"], { label: string; tone: "green" | "amber" | "orange" | "red" }> = {
   matched: { label: "In the system", tone: "green" },
@@ -68,7 +69,7 @@ export function SprintImportForm({ lobs }: { lobs: { id: string; label: string }
                 <option key={l.id} value={l.id}>{l.label}</option>
               ))}
             </Select>
-            <span className="block text-xs text-slate-500">&ldquo;Sonata - Release 6 - Sprint 62&rdquo; means line of business Sonata, release &ldquo;Release 6&rdquo;, sprint &ldquo;Sprint 62&rdquo;.</span>
+            <span className="block text-xs text-slate-500">&ldquo;Sonata - Release 6 - Sprint 62&rdquo; means line of business Sonata{RELEASES_ENABLED ? <>, release &ldquo;Release 6&rdquo;</> : null}, sprint &ldquo;Sprint 62&rdquo;.</span>
           </label>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" disabled={pending || !file} onClick={() => run("check")}>{pending ? "Working…" : "2. Check the sheet"}</Button>
@@ -100,6 +101,8 @@ export function SprintImportForm({ lobs }: { lobs: { id: string; label: string }
 
 function PreviewView({ p, imported }: { p: SprintImportPreview; imported: boolean }) {
   const verb = imported ? "was" : "will be";
+  // While releases are switched off, the "release not found" note would only confuse.
+  const warnings = RELEASES_ENABLED ? p.warnings : p.warnings.filter((w) => !w.startsWith("Release "));
   return (
     <div className="space-y-6">
       <Card title={`${p.sprint.lobKey} · ${p.sprint.name} ${imported ? "(imported)" : "(preview)"}`}>
@@ -108,7 +111,7 @@ function PreviewView({ p, imported }: { p: SprintImportPreview; imported: boolea
           <div><dt className="text-slate-500">Dates</dt><dd>{p.sprint.from} → {p.sprint.to}</dd></div>
           <div><dt className="text-slate-500">Working days</dt><dd>{p.sprint.days ?? "—"} in the sheet · {p.sprint.calendarDays} in Settings</dd></div>
           <div><dt className="text-slate-500">Sprint</dt><dd>{p.sprint.exists ? `Existing sprint ${verb} updated` : `New sprint ${verb} created`}</dd></div>
-          <div><dt className="text-slate-500">Release</dt><dd>{p.sprint.releaseName ?? "Not attached"}</dd></div>
+          {RELEASES_ENABLED && <div><dt className="text-slate-500">Release</dt><dd>{p.sprint.releaseName ?? "Not attached"}</dd></div>}
           <div>
             <dt className="text-slate-500">Work</dt>
             <dd>{p.totals.stories} stories ({p.totals.newStories} new) · {p.totals.tasks} tasks ({p.totals.newTasks} new, {p.totals.updatedTasks} updated) · {fmtH(p.totals.hours)}</dd>
@@ -123,11 +126,11 @@ function PreviewView({ p, imported }: { p: SprintImportPreview; imported: boolea
         )}
       </Card>
 
-      {p.warnings.length > 0 && (
+      {warnings.length > 0 && (
         <div className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p className="font-medium">Please read ({p.warnings.length})</p>
+          <p className="font-medium">Please read ({warnings.length})</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
-            {p.warnings.map((w) => <li key={w}>{w}</li>)}
+            {warnings.map((w) => <li key={w}>{w}</li>)}
           </ul>
         </div>
       )}

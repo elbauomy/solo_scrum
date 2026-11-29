@@ -38,8 +38,11 @@ When it is switched on, the login page shows **Sign in with Microsoft**. It matc
 1. **Settings** — tick your working days, set hours per day, the default sprint length, and add public holidays.
 2. **Squads** → **Lines of Business** (each belongs to one squad and gets a short code such as `RB`) → **Members** (name, role, hours per week in each squad, and leave).
 
+### Members in several squads
+On **Members → Add member**, tick every squad the person works in and type their hours per week in each. The first squad you tick starts with a full week (working days × hours per day, from Settings); each next one starts with the hours that are left. The total is shown under the list and turns amber when it is more than a full week. You can leave every squad unticked and add squads later. Tip: filter the list by a squad first and that squad is already ticked on the form.
+
 ### Supervisors who share their time
-Open the member and add them to every squad they work in, with hours per week for each. Under **Split across lines of business** you can reserve hours for individual lines (for example 24 h for RB and 10 h for CB inside a 40 h squad). The hours you don't reserve (6 h here) are shared by all of the squad's lines through the sprints that overlap. Sprint capacity, the board, the timeline and the reports all use this split.
+Open the member page to change the hours in a squad, add or remove squads later, and split hours. Under **Split across lines of business** you can reserve hours for individual lines (for example 24 h for RB and 10 h for CB inside a 40 h squad). The hours you don't reserve (6 h here) are shared by all of the squad's lines through the sprints that overlap. Sprint capacity, the board, the timeline and the reports all use this split.
 
 ## Planning a sprint from your planning sheet
 1. Hold sprint planning with your sheet as usual.
@@ -76,8 +79,10 @@ Everything asks for confirmation first, and deleting cannot be undone, so downlo
 ## End of a sprint
 1. **Close sprint** — choose where unfinished stories and bugs go (next sprint or backlog). Finished tasks stay in the closed sprint, and its numbers are saved.
 2. **Reports** — look at Sprint health, Velocity, Commitment/scope/bugs and Cycle time. Use **Export** for Excel or **Save as PDF** to share.
-3. **Releases** — attach sprints, record the real deployment date, and change the target date with a reason when it moves.
-4. **Import & Backup** — download a full backup now and then.
+3. **Import & Backup** — download a full backup now and then.
+
+## Releases (switched off)
+The Releases feature is hidden for now: it is not in the menu, on the dashboard, in the filters, in the reports or on the Roles page, and its pages answer "not found". Nothing was deleted. Releases already saved, and sprints attached to them, stay in the database and in the full backup. Roles keep their release permissions. To bring it back, a developer changes one line (`RELEASES_ENABLED` in `src/lib/features.ts`) and redeploys.
 
 ## Health score at a glance
 Green 80+, amber 60–79, red below 60. The five parts and their weights are on the sprint page and the dashboard.

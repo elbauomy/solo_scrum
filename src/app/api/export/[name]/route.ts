@@ -54,7 +54,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ name: strin
   switch (name) {
     case "report": {
       const bundle = await buildReports(q as ReportFilters);
-      const wanted = q.report && q.report !== "all" ? [q.report] : REPORTS.map((r) => r.id);
+      const wanted = q.report && q.report !== "all" ? REPORTS.filter((r) => r.id === q.report).map((r) => r.id) : REPORTS.map((r) => r.id);
       const sheets: Sheet[] = wanted.flatMap((id) => {
         const t = bundle.tables[id];
         return t ? [{ title: t.title, columns: t.columns, rows: t.rows, note: t.description }] : [];
