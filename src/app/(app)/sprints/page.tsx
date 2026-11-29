@@ -10,6 +10,7 @@ import { deleteSprints } from "@/lib/actions/sprints";
 import { HealthBadge, SprintStateBadge, fmtH } from "@/components/sprint-ui";
 import { Card, Empty, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
 import { Can } from "@/components/edit-only";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 type Q = { squad?: string; lob?: string; state?: string; release?: string; from?: string; to?: string; q?: string };
 
@@ -58,10 +59,12 @@ export default async function SprintsPage({ searchParams }: PageProps<"/sprints"
             <option value="PAUSED">Paused</option>
             <option value="CLOSED">Closed</option>
           </select>
-          <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
-            <option value="">Any release</option>
-            {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          {RELEASES_ENABLED && (
+            <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
+              <option value="">Any release</option>
+              {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          )}
           <label className="flex items-center gap-1 text-xs text-slate-500">
             Between
             <input type="date" name="from" defaultValue={f.from} className={selectCls} aria-label="From" /> –
@@ -91,7 +94,7 @@ export default async function SprintsPage({ searchParams }: PageProps<"/sprints"
                   <Th>Committed</Th>
                   <Th>Done</Th>
                   <Th>Health</Th>
-                  <Th>Release</Th>
+                  {RELEASES_ENABLED && <Th>Release</Th>}
                   {edit && <Th />}
                 </tr>
               </thead>
@@ -113,7 +116,7 @@ export default async function SprintsPage({ searchParams }: PageProps<"/sprints"
                     <Td>{fmtH(s.summary.committedHours)}</Td>
                     <Td>{fmtH(s.summary.doneHours)}</Td>
                     <Td>{s.state === "PLANNED" ? <span className="text-slate-400">—</span> : <HealthBadge health={s.summary.health} />}</Td>
-                    <Td className="text-xs">{s.releaseId ? <Link href={`/releases/${s.releaseId}`} className="hover:underline">{releaseName.get(s.releaseId)}</Link> : "—"}</Td>
+                    {RELEASES_ENABLED && <Td className="text-xs">{s.releaseId ? <Link href={`/releases/${s.releaseId}`} className="hover:underline">{releaseName.get(s.releaseId)}</Link> : "—"}</Td>}
                     {edit && <Td className="text-right text-xs"><Link href={`/sprints/${s.id}#edit`} className="text-orange-700 hover:underline">Edit</Link></Td>}
                   </tr>
                 ))}

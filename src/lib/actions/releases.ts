@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth";
+import { RELEASES_ENABLED } from "@/lib/features";
 import { db } from "@/lib/db";
 import { parseDate, toISODate } from "@/lib/dates";
 import { UserError } from "@/lib/sprint-ops";
@@ -22,7 +23,10 @@ const releaseSchema = z.object({
   targetDate: isoDate,
 });
 
+const OFF: ActionState = { error: "Releases are switched off." };
+
 export async function createRelease(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!RELEASES_ENABLED) return OFF;
   await requirePermission("releases.manage");
   let id = "";
   try {
@@ -39,6 +43,7 @@ export async function createRelease(_prev: ActionState, formData: FormData): Pro
 
 /** Edits a release. If the target date changes, the old and new dates are logged with the reason. */
 export async function updateRelease(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!RELEASES_ENABLED) return OFF;
   await requirePermission("releases.manage");
   try {
     const id = String(formData.get("id"));
@@ -62,6 +67,7 @@ export async function updateRelease(_prev: ActionState, formData: FormData): Pro
 
 /** Record the real deployment date (empty clears it). */
 export async function setDeployed(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!RELEASES_ENABLED) return OFF;
   await requirePermission("releases.manage");
   try {
     const id = String(formData.get("id"));
@@ -75,6 +81,7 @@ export async function setDeployed(_prev: ActionState, formData: FormData): Promi
 }
 
 export async function deleteRelease(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  if (!RELEASES_ENABLED) return OFF;
   await requirePermission("releases.manage");
   try {
     await db.release.delete({ where: { id: String(formData.get("id")) } });
@@ -87,6 +94,7 @@ export async function deleteRelease(_prev: ActionState, formData: FormData): Pro
 
 /** Put a sprint into a release (or remove it with releaseId = null). */
 export async function setSprintRelease(sprintId: string, releaseId: string | null): Promise<ActionState> {
+  if (!RELEASES_ENABLED) return OFF;
   await requirePermission("releases.manage", "sprints.manage");
   try {
     const sprint = await db.sprint.findUnique({ where: { id: sprintId } });

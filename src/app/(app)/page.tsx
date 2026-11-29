@@ -10,6 +10,7 @@ import { itemKey } from "@/lib/work-items";
 import { ReleaseStatus } from "@/components/release-status";
 import { HealthBadge, HealthParts, LoadBar, SprintStateBadge, fmtH } from "@/components/sprint-ui";
 import { Badge, Card, Empty, PageHeader, Stat, Table, Td, Th } from "@/components/ui";
+import { RELEASES_ENABLED } from "@/lib/features";
 
 type Q = { squad?: string; lob?: string; sprint?: string; release?: string; from?: string; to?: string };
 
@@ -85,10 +86,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
             <option value="">Active sprints</option>
             {a.sprints.filter((s) => s.state !== "PLANNED" && (!f.squad || s.squadId === f.squad) && (!f.lob || s.lobId === f.lob)).slice().reverse().map((s) => <option key={s.id} value={s.id}>{s.lobKey} · {s.name}</option>)}
           </select>
-          <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
-            <option value="">Any release</option>
-            {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          {RELEASES_ENABLED && (
+            <select name="release" defaultValue={f.release ?? ""} className={selectCls} aria-label="Release">
+              <option value="">Any release</option>
+              {a.releases.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          )}
           <label className="flex items-center gap-1 text-xs text-slate-500">
             <input type="date" name="from" defaultValue={f.from} className={selectCls} aria-label="From" /> –
             <input type="date" name="to" defaultValue={f.to} className={selectCls} aria-label="To" />
@@ -98,12 +101,12 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         </form>
       </Card>
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className={`mb-6 grid grid-cols-2 gap-4 ${RELEASES_ENABLED ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         <Stat label="Active sprints" value={active.length - pausedCount} hint={pausedCount ? `${pausedCount} paused` : undefined} />
         <Stat label="Average health" value={avgHealth ?? "—"} hint={avgHealth == null ? "No active sprint" : avgHealth >= 80 ? "Healthy" : avgHealth >= 60 ? "Watch" : "Needs action"} />
         <Stat label="Overloaded members" value={overloaded.length} hint="Assigned more than capacity" />
         <Stat label="Blocked items" value={blockedRows.length} hint={`${slipped} task(s) slipping`} />
-        <Stat label="Releases at risk" value={lateReleases} hint={`of ${releases.length} not deployed`} />
+        {RELEASES_ENABLED && <Stat label="Releases at risk" value={lateReleases} hint={`of ${releases.length} not deployed`} />}
       </div>
 
       <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Sprint health</h2>
@@ -133,7 +136,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
         </div>
       )}
 
-      <div className="mb-6 grid gap-6 xl:grid-cols-2">
+      <div className={`mb-6 grid gap-6 ${RELEASES_ENABLED ? "xl:grid-cols-2" : ""}`}>
+        {RELEASES_ENABLED && (
         <Card title={`Release forecast (${releases.length})`}>
           {releases.length === 0 ? (
             <Empty>No upcoming releases.</Empty>
@@ -153,6 +157,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
             </Table>
           )}
         </Card>
+        )}
 
         <Card title={`Overloaded members (${overloaded.length})`}>
           {overloaded.length === 0 ? (
