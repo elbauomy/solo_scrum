@@ -210,6 +210,22 @@ The team plans each sprint in a spreadsheet (see the Sonata sheet "Sonata - Rele
 
 **Standup.** `StandupEntry.off` / `offReason` mark a day off. Saving it clears the status, adds a one-day `Leave` whose note starts with `Off - daily standup` (so it can be found and removed when unticked; a leave added on the member's page is shown but left alone), and sets the same flag on the member's notes in other squads for that day. `StandupEntry.status` holds the status typed by hand (plus optional blockers). Entries saved in the earlier yesterday / today format are shown as one status and converted the first time they are edited. The date defaults to the date on the user's own clock.
 
+### Project utilization
+
+Replaces BR-37 (dropped). Tables `Product` (name, sortOrder, active; the 14 products of ACT's workbook are inserted by
+migration `20261130090000_project_utilization`) and `UtilizationEntry` (member, date, productId or null, kind, savedById,
+savedAt). Kinds: `RND`, `ADDON`, `SUPPORT` with a product; `LEAVE`, `TRAINING`, `OTHER` without. `Member` gains
+`employeeCode`, `company`, `team`, `hiringDate`. Rules in `src/lib/utilization.ts` (unit-tested): a month's working
+days (`monthInfo`: monthly days − Settings days off − holidays on working days), equal split of a member's day between
+that day's selections, month totals (`summarizeMonth`; un-utilized = working days − utilized, never below 0), and form
+values `p:<productId>:<kind>` / `m:<kind>` (`parseSelections` refuses anything else). Saving a day
+(`saveUtilizationDay`) replaces the listed members' entries for that date in one transaction and refuses non-working
+days. A switched-off product is not offered on new days but stays valid on a day that already uses it, and in the
+month where it has days. Pages: `/utilization` (record a day; "Same as previous day" is done in the browser from the
+member's last recorded day in the previous 45 days) and `/utilization/month`; the Excel comes from
+`/api/export/utilization` (`src/lib/utilization-excel.ts`). Permissions `utilization.view` and `utilization.edit`;
+products use `settings.manage` and are audited as settings changes. Both tables are in the full backup.
+
 ### Releases (switched off)
 
 `src/lib/features.ts` holds `RELEASES_ENABLED = false`. With it off: `/releases` pages return 404 (a layout calls `notFound()`), the page is left out of `PAGE_ACCESS` (so it is not in the menu and never the page opened after sign-in), the release filter, dashboard stat and forecast card, the sprints list column, the sprint edit field (a hidden input keeps the sprint's release when it is saved) and the "Release forecast" report and export are hidden, and the release actions refuse with "Releases are switched off." The `releases` permission group is hidden on the Roles page, but stays in `ALL_PERMISSIONS`, and a role's release permissions are sent back as hidden inputs, so saving a role never drops them. Sprint imports still attach a release that already exists by name. Set the flag to `true` to restore everything; no database change either way.

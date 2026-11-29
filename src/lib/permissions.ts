@@ -60,6 +60,13 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     permissions: [{ key: "standup.view", label: "View" }, { key: "standup.edit", label: "Write statuses" }],
   },
   {
+    key: "utilization", label: "Utilization", path: "/utilization",
+    permissions: [
+      { key: "utilization.view", label: "View and export", hint: "The monthly days per product, and its Excel sheet" },
+      { key: "utilization.edit", label: "Record days", hint: "Which products each member worked on each day" },
+    ],
+  },
+  {
     key: "reports", label: "Reports", path: "/reports",
     permissions: [{ key: "reports.view", label: "View" }, { key: "reports.export", label: "Export to Excel" }],
   },
@@ -131,6 +138,7 @@ const ALL_PAGES: { path: string; anyOf: string[] }[] = [
   { path: "/releases", anyOf: ["releases.view"] },
   { path: "/timeline", anyOf: ["timeline.view"] },
   { path: "/standup", anyOf: ["standup.view"] },
+  { path: "/utilization", anyOf: ["utilization.view"] },
   { path: "/reports", anyOf: ["reports.view"] },
   { path: "/settings", anyOf: ["settings.view"] },
   { path: "/data", anyOf: ["data.import", "data.backup"] },

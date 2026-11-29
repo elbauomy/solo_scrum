@@ -15,6 +15,8 @@ import { loadDailyPlan, type DailyFilters } from "@/lib/daily-plan-data";
 import { WEEKDAYS } from "@/lib/dates";
 import { importTemplateSheets } from "@/lib/import";
 import { PRIORITY_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/lib/work-items";
+import { loadUtilizationMonth } from "@/lib/utilization-data";
+import { buildUtilizationWorkbook } from "@/lib/utilization-excel";
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -45,6 +47,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ name: strin
     backup: ["data.backup"],
     template: ["data.import"],
     audit: ["audit.view"],
+    utilization: ["utilization.view"],
   };
   if (!(needed[name] ?? []).some((p) => me.permissions.has(p))) {
     return NextResponse.json({ error: "Your role does not allow this download." }, { status: 403 });
@@ -63,6 +66,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ name: strin
       return file(await buildWorkbook(sheets), q.report && q.report !== "all" ? q.report : "reports");
     }
 
+    case "utilization": {
+      const data = await loadUtilizationMonth(q.month ?? "", q.squad || undefined);
+      if (!data) return NextResponse.json({ error: "Choose a month." }, { status: 400 });
+      const department = (q.department ?? "").trim().slice(0, 100) || "Software Development";
+      return file(await buildUtilizationWorkbook(data, department), `utilization-${data.month}`);
+    }
     case "backlog": {
       const groups = await loadBacklog(q as BacklogFilters);
       const rows = groups.flatMap((g) =>

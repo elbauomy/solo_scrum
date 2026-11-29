@@ -106,12 +106,13 @@ export function AutoSubmitForm({ children, className }: { children: ReactNode; c
 }
 
 /** When no date is in the address, use the date on the user's own clock (the server may be in another time zone). */
-export function LocalDateDefault({ serverDate, query }: { serverDate: string; query: string }) {
+export function LocalDateDefault({ serverDate, query, path = "/standup" }: { serverDate: string; query: string; path?: string }) {
   const router = useRouter();
   useEffect(() => {
     const d = new Date();
     const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    if (local !== serverDate) router.replace(`/standup?${query ? `${query}&` : ""}date=${local}`);
-  }, [router, serverDate, query]);
+    // `query` is "" or starts with "?" (from toQuery)
+    if (local !== serverDate) router.replace(`${path}${query ? `${query}&` : "?"}date=${local}`);
+  }, [router, serverDate, query, path]);
   return null;
 }
