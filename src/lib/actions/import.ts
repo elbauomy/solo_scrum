@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
@@ -69,23 +70,45 @@ export async function importItems(_prev: ActionState, formData: FormData): Promi
 
     await db.$transaction(
       async (tx) => {
-        const createdIds: string[] = [];
-        for (const p of plan.items) {
-          const parentId = p.parent ? ("existingId" in p.parent ? p.parent.existingId : createdIds[p.parent.index]) : null;
-          const parent = parentId ? await tx.workItem.findUnique({ where: { id: parentId }, select: { sprintId: true } }) : null;
-          const lob = await tx.lineOfBusiness.update({ where: { id: p.lobId }, data: { nextItemNumber: { increment: 1 } }, select: { nextItemNumber: true } });
-          const siblings = await tx.workItem.findMany({ where: { lobId: p.lobId, parentId }, select: { rank: true } });
-          const sprintId = p.type === "TASK" ? parent?.sprintId ?? null : null;
-          const created = await tx.workItem.create({
-            data: {
-              type: p.type, number: lob.nextItemNumber - 1, title: p.title, description: p.description, priority: p.priority, lobId: p.lobId, parentId,
-              assigneeId: p.assigneeId, estimateHours: p.estimate, sprintId, rank: nextRank(siblings.map((s) => s.rank)),
-            },
-          });
-          createdIds.push(created.id);
-          await tx.workItemHistory.create({ data: { workItemId: created.id, field: "created", newValue: p.type, changedById: me.id } });
-          if (sprintId) await tx.workItemHistory.create({ data: { workItemId: created.id, field: "sprint", newValue: sprintId, changedById: me.id } });
-        }
+        // Everything is worked out first, then written with a few bulk inserts (not several calls per row).
+        const ids = plan.items.map(() => randomUUID());
+        const existingParents = [...new Set(plan.items.flatMap((p) => (p.parent && "existingId" in p.parent ? [p.parent.existingId] : [])))];
+        const lobIds = [...new Set(plan.items.map((p) => p.lobId))];
+        const perLob = new Map<string, number>();
+        for (const p of plan.items) perLob.set(p.lobId, (perLob.get(p.lobId) ?? 0) + 1);
+        const [parents, maxRanks, numbered] = await Promise.all([
+          existingParents.length ? tx.workItem.findMany({ where: { id: { in: existingParents } }, select: { id: true, sprintId: true } }) : Promise.resolve([]),
+          tx.workItem.groupBy({
+            by: ["lobId", "parentId"],
+            where: { lobId: { in: lobIds }, OR: [{ parentId: null }, ...(existingParents.length ? [{ parentId: { in: existingParents } }] : [])] },
+            _max: { rank: true },
+          }),
+          Promise.all(lobIds.map((lobId) => tx.lineOfBusiness.update({ where: { id: lobId }, data: { nextItemNumber: { increment: perLob.get(lobId)! } }, select: { id: true, nextItemNumber: true } }))),
+        ]);
+        const sprintOf = new Map<string, string | null>(parents.map((p) => [p.id, p.sprintId]));
+        const lastRank = new Map(maxRanks.map((r) => [`${r.lobId}|${r.parentId ?? ""}`, r._max.rank ?? 0]));
+        const nextNumber = new Map(numbered.map((l) => [l.id, l.nextItemNumber - perLob.get(l.id)!]));
+        const rows = plan.items.map((p, i) => {
+          const parentId = p.parent ? ("existingId" in p.parent ? p.parent.existingId : ids[p.parent.index]) : null;
+          const sprintId = p.type === "TASK" && parentId ? sprintOf.get(parentId) ?? null : null;
+          const rankKey = `${p.lobId}|${parentId ?? ""}`;
+          const rank = nextRank(lastRank.has(rankKey) ? [lastRank.get(rankKey)!] : []);
+          lastRank.set(rankKey, rank);
+          const number = nextNumber.get(p.lobId)!;
+          nextNumber.set(p.lobId, number + 1);
+          sprintOf.set(ids[i], sprintId);
+          return {
+            id: ids[i], type: p.type, number, title: p.title, description: p.description, priority: p.priority, lobId: p.lobId, parentId,
+            assigneeId: p.assigneeId, estimateHours: p.estimate, sprintId, rank,
+          };
+        });
+        for (let i = 0; i < rows.length; i += 500) await tx.workItem.createMany({ data: rows.slice(i, i + 500) });
+        await tx.workItemHistory.createMany({
+          data: rows.flatMap((r) => [
+            { workItemId: r.id, field: "created", newValue: r.type, changedById: me.id },
+            ...(r.sprintId ? [{ workItemId: r.id, field: "sprint", newValue: r.sprintId, changedById: me.id }] : []),
+          ]),
+        });
         await recordAudit({ action: "WORK_ITEMS_IMPORTED", user: me, record: { type: "Work items" }, details: { items: plan.items.length, summary } }, tx);
       },
       { timeout: 60000 },

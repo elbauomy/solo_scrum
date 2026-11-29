@@ -15,15 +15,15 @@ const selectCls = "rounded-md border border-slate-300 bg-white px-2 py-1.5 text-
 export default async function BacklogPage({ searchParams }: PageProps<"/backlog">) {
   const me = await requirePageAccess("backlog.view");
   const f = (await searchParams) as BacklogFilters;
-  const [groups, squads, allLobs, members] = await Promise.all([
+  const [groups, squads, allLobs, members, options] = await Promise.all([
     loadBacklog(f),
     db.squad.findMany({ orderBy: { name: "asc" } }),
     db.lineOfBusiness.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, key: true, squadId: true } }),
     db.member.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    loadItemFormOptions(undefined, { squadId: f.squad || undefined, lobId: f.lob || undefined }),
   ]);
-  const scopeLobs = allLobs.filter((l) => (!f.squad || l.squadId === f.squad) && (!f.lob || l.id === f.lob));
-  const options = await loadItemFormOptions(scopeLobs.map((l) => l.id));
   const filtering = hasItemFilters(f);
+  const hideDone = f.done !== "1" && f.status !== "DONE";
   const shownCount = groups.reduce((s, g) => s + g.rows.filter((r) => r.matched).length, 0);
   const totalCount = groups.reduce((s, g) => s + g.totalItems, 0);
 
@@ -65,6 +65,9 @@ export default async function BacklogPage({ searchParams }: PageProps<"/backlog"
           <label className="flex items-center gap-1 text-sm text-slate-700">
             <input type="checkbox" name="noEstimate" value="1" defaultChecked={f.noEstimate === "1"} /> No estimate
           </label>
+          <label className="flex items-center gap-1 text-sm text-slate-700">
+            <input type="checkbox" name="done" value="1" defaultChecked={f.done === "1"} /> Show finished
+          </label>
           <label className="flex items-center gap-1 text-xs text-slate-500">
             Created
             <input type="date" name="from" defaultValue={f.from} className={selectCls} aria-label="Created from" />
@@ -94,7 +97,11 @@ export default async function BacklogPage({ searchParams }: PageProps<"/backlog"
       ) : (
         <>
           <p className="mb-2 text-sm text-slate-500">
-            {filtering ? `${shownCount} matching item(s) out of ${totalCount}. Greyed rows are parents shown for context.` : `${totalCount} item(s).`}
+            {filtering
+              ? `${shownCount} matching item(s) out of ${totalCount}. Greyed rows are parents shown for context.`
+              : hideDone
+                ? `${shownCount} open item(s); ${totalCount - shownCount} finished item(s) hidden (tick “Show finished” to see them). Greyed rows are finished parents of open work.`
+                : `${totalCount} item(s).`}
           </p>
           <div className="space-y-4">
             {groups.map((g) => (
@@ -104,7 +111,7 @@ export default async function BacklogPage({ searchParams }: PageProps<"/backlog"
                 actions={<span className="text-xs text-slate-500">Squad: {g.lob.squadName}</span>}
               >
                 {g.rows.length === 0 ? (
-                  <Empty>{filtering ? "Nothing matches the filters here." : "No items yet."}</Empty>
+                  <Empty>{filtering ? "Nothing matches the filters here." : g.totalItems > 0 ? "Everything here is finished. Tick “Show finished” to see it." : "No items yet."}</Empty>
                 ) : (
                   <BacklogTree rows={g.rows} canReorder={!filtering} />
                 )}

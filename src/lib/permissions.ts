@@ -142,6 +142,11 @@ const ALL_PAGES: { path: string; anyOf: string[] }[] = [
 /** The pages that are switched on. A switched-off page is left out of the menu and is not opened after sign-in. */
 export const PAGE_ACCESS = ALL_PAGES.filter((p) => RELEASES_ENABLED || p.path !== "/releases");
 
+/** The menu page a path belongs to ("/sprints/abc" belongs to "/sprints"), or undefined for pages outside the menu. */
+export function pageFor(path: string): { path: string; anyOf: string[] } | undefined {
+  return PAGE_ACCESS.find((p) => (p.path === "/" ? path === "/" : path === p.path || path.startsWith(`${p.path}/`)));
+}
+
 export function hasAny(granted: ReadonlySet<string>, anyOf: string[]): boolean {
   return anyOf.some((p) => granted.has(p));
 }

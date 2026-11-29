@@ -16,10 +16,23 @@ type Q = { squad?: string; date?: string; member?: string; from?: string; to?: s
 export default async function StandupPage({ searchParams }: PageProps<"/standup">) {
   const me = await requirePageAccess("standup.view");
   const f = (await searchParams) as Q;
-  const [squads, cal] = await Promise.all([db.squad.findMany({ orderBy: { name: "asc" } }), getWorkCalendar()]);
+  const date = dateParam(f.date) ?? todayUTC();
+  // History (bottom of the page) does not depend on the chosen squad, so it is read together with the squads.
+  const hFrom = dateParam(f.from) ?? addDays(todayUTC(), -13);
+  const hTo = dateParam(f.to) ?? (date.getTime() > todayUTC().getTime() ? date : todayUTC());
+  const [squads, cal, history, allMembers] = await Promise.all([
+    db.squad.findMany({ orderBy: { name: "asc" } }),
+    getWorkCalendar(),
+    db.standupEntry.findMany({
+      where: { date: { gte: hFrom, lte: hTo }, ...(f.hsquad ? { squadId: f.hsquad } : {}), ...(f.hmember ? { memberId: f.hmember } : {}) },
+      include: { squad: { select: { name: true } }, member: { select: { name: true } } },
+      orderBy: [{ date: "desc" }, { squad: { name: "asc" } }, { member: { name: "asc" } }],
+      take: 500,
+    }),
+    db.member.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+  ]);
   const squadId = f.squad || squads[0]?.id || "";
   const squad = squads.find((s) => s.id === squadId);
-  const date = dateParam(f.date) ?? todayUTC();
 
   // Previous working day (suggestions look at what was finished since then).
   let prev = addDays(date, -1);
@@ -80,16 +93,6 @@ export default async function StandupPage({ searchParams }: PageProps<"/standup"
     </p>
   );
 
-  // History
-  const hFrom = dateParam(f.from) ?? addDays(todayUTC(), -13);
-  const hTo = dateParam(f.to) ?? (date.getTime() > todayUTC().getTime() ? date : todayUTC());
-  const history = await db.standupEntry.findMany({
-    where: { date: { gte: hFrom, lte: hTo }, ...(f.hsquad ? { squadId: f.hsquad } : {}), ...(f.hmember ? { memberId: f.hmember } : {}) },
-    include: { squad: { select: { name: true } }, member: { select: { name: true } } },
-    orderBy: [{ date: "desc" }, { squad: { name: "asc" } }, { member: { name: "asc" } }],
-    take: 500,
-  });
-  const allMembers = await db.member.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
   const exportQuery = toQuery({ squad: f.hsquad, member: f.hmember, from: toISODate(hFrom), to: toISODate(hTo) });
 
   return (

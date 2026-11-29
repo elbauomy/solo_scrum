@@ -43,7 +43,8 @@ export default async function ItemPage({ params }: PageProps<"/items/[id]">) {
   });
   if (!item) notFound();
 
-  const [lobItems, squadMembers, allMembers, sprintChoices] = await Promise.all([
+  const editorIds = [...new Set(item.history.map((h) => h.changedById).filter((v): v is string => Boolean(v)))];
+  const [lobItems, squadMembers, allMembers, sprintChoices, editorRows] = await Promise.all([
     db.workItem.findMany({
       where: { lobId: item.lobId },
       select: { id: true, number: true, title: true, type: true, status: true, estimateHours: true, parentId: true },
@@ -55,10 +56,9 @@ export default async function ItemPage({ params }: PageProps<"/items/[id]">) {
     }),
     db.member.findMany({ select: { id: true, name: true } }),
     db.sprint.findMany({ where: { lobId: item.lobId, OR: [{ state: { not: "CLOSED" } }, { id: item.sprintId ?? "" }] }, orderBy: { startDate: "asc" }, select: { id: true, name: true, state: true } }),
+    editorIds.length ? db.user.findMany({ where: { id: { in: editorIds } }, select: { id: true, displayName: true } }) : Promise.resolve([]),
   ]);
-
-  const editorIds = [...new Set(item.history.map((h) => h.changedById).filter((v): v is string => Boolean(v)))];
-  const editors = new Map((await db.user.findMany({ where: { id: { in: editorIds } }, select: { id: true, displayName: true } })).map((u) => [u.id, u.displayName]));
+  const editors = new Map(editorRows.map((u) => [u.id, u.displayName]));
   const key = itemKey(item.lob.key, item.number);
   const memberName = new Map(allMembers.map((m) => [m.id, m.name]));
   const itemLabel = new Map(lobItems.map((i) => [i.id, `${itemKey(item.lob.key, i.number)} ${i.title}`]));
