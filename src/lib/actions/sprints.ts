@@ -10,7 +10,7 @@ import { addDays, parseDate, toISODate, todayUTC } from "@/lib/dates";
 import { addWorkingDays, workingDaysBetween } from "@/lib/capacity";
 import { getWorkCalendar } from "@/lib/settings";
 import { loadAnalytics } from "@/lib/analytics";
-import { moveItemToSprint, UserError } from "@/lib/sprint-ops";
+import { moveItemToSprint, moveItemsToSprint, UserError } from "@/lib/sprint-ops";
 import { type ActionState, isoDate, optionalText, toActionError } from "@/lib/action-state";
 
 function fail(err: unknown): ActionState {
@@ -131,7 +131,7 @@ export async function closeSprint(_prev: ActionState, formData: FormData): Promi
       // A sprint closed while paused ends its pause today.
       await tx.sprintPause.updateMany({ where: { sprintId: id, resumedOn: null }, data: { resumedOn: todayUTC() } });
       await tx.sprint.update({ where: { id }, data: { state: "CLOSED", closedAt: new Date(), result: JSON.stringify(result) } });
-      for (const item of carried) await moveItemToSprint(tx, item.id, carryTo);
+      await moveItemsToSprint(tx, carried.map((i) => i.id), carryTo);
     });
   } catch (err) {
     return fail(err);
@@ -149,7 +149,7 @@ export async function deleteSprint(_prev: ActionState, formData: FormData): Prom
     if (sprint.state !== "PLANNED") return { error: "Only a planned sprint can be deleted. Active and closed sprints keep their history." };
     await db.$transaction(async (tx) => {
       const items = await tx.workItem.findMany({ where: { sprintId: id, type: { in: ["STORY", "BUG"] } } });
-      for (const i of items) await moveItemToSprint(tx, i.id, null);
+      await moveItemsToSprint(tx, items.map((i) => i.id), null);
       // Done tasks that stayed behind: the database no longer clears this on delete, so the app does.
       await tx.workItem.updateMany({ where: { sprintId: id }, data: { sprintId: null } });
       await tx.sprint.delete({ where: { id } });
@@ -174,11 +174,13 @@ export async function deleteSprints(_prev: ActionState, formData: FormData): Pro
     const deletable = sprints.filter((s) => s.state === "PLANNED");
     const skipped = sprints.filter((s) => s.state !== "PLANNED");
     await db.$transaction(async (tx) => {
-      for (const sp of deletable) {
-        const items = await tx.workItem.findMany({ where: { sprintId: sp.id, type: { in: ["STORY", "BUG"] } }, select: { id: true } });
-        for (const i of items) await moveItemToSprint(tx, i.id, null);
-        await tx.workItem.updateMany({ where: { sprintId: sp.id }, data: { sprintId: null } });
-        await tx.sprint.delete({ where: { id: sp.id } });
+      if (deletable.length > 0) {
+        const ids = deletable.map((sp) => sp.id);
+        const items = await tx.workItem.findMany({ where: { sprintId: { in: ids }, type: { in: ["STORY", "BUG"] } }, select: { id: true } });
+        await moveItemsToSprint(tx, items.map((i) => i.id), null);
+        // Done tasks that stayed behind: the database no longer clears this on delete, so the app does.
+        await tx.workItem.updateMany({ where: { sprintId: { in: ids } }, data: { sprintId: null } });
+        await tx.sprint.deleteMany({ where: { id: { in: ids } } });
       }
       if (deletable.length > 0) {
         await recordAudit({
@@ -276,13 +278,16 @@ export async function acceptBaseline(_prev: ActionState, formData: FormData): Pr
     const ids = formData.getAll("taskId").map(String).filter(Boolean);
     if (ids.length === 0) return { error: "Nothing to accept." };
     const analytics = await loadAnalytics();
-    for (const t of analytics.tasks.filter((x) => ids.includes(x.id))) {
-      if (!t.plan?.start || !t.plan.end) continue;
-      await db.taskBaseline.upsert({
-        where: { workItemId: t.id },
-        update: { baselineStart: t.plan.start, baselineEnd: t.plan.end, acceptedAt: new Date() },
-        create: { workItemId: t.id, baselineStart: t.plan.start, baselineEnd: t.plan.end },
-      });
+    const wanted = new Set(ids);
+    const rows = analytics.tasks
+      .filter((t) => wanted.has(t.id) && t.plan?.start && t.plan.end)
+      .map((t) => ({ workItemId: t.id, baselineStart: t.plan!.start!, baselineEnd: t.plan!.end!, acceptedAt: new Date() }));
+    // Replace the baselines of these tasks in one go (instead of one save per task).
+    if (rows.length > 0) {
+      await db.$transaction([
+        db.taskBaseline.deleteMany({ where: { workItemId: { in: rows.map((r) => r.workItemId) } } }),
+        db.taskBaseline.createMany({ data: rows }),
+      ]);
     }
   } catch (err) {
     return fail(err);

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Nav } from "@/components/nav";
 import { logout } from "@/lib/actions/auth";
 import { requireSession } from "@/lib/auth";
-import { PAGE_ACCESS, hasAny } from "@/lib/permissions";
+import { PAGE_ACCESS, firstAllowedPath, hasAny, pageFor } from "@/lib/permissions";
 import { PermissionProvider } from "@/components/role-provider";
 import { SidebarShell } from "@/components/sidebar-shell";
 
@@ -13,6 +13,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // A user with a temporary password chooses their own before anything else.
   const path = (await headers()).get("x-pathname") ?? "";
   if (me.mustChangePassword && path !== "/profile") redirect("/profile");
+  // Pages show a loading placeholder while they are prepared, so a page's own permission check would only send the
+  // browser away after that. Checking here first answers a page the user may not open with a proper redirect.
+  // (Every page still checks for itself.)
+  const page = pageFor(path);
+  if (page && !me.mustChangePassword && !hasAny(me.permissions, page.anyOf)) redirect(firstAllowedPath(me.permissions));
 
   const allowed = me.mustChangePassword ? [] : PAGE_ACCESS.filter((p) => hasAny(me.permissions, p.anyOf)).map((p) => p.path);
   return (
