@@ -37,7 +37,7 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Daily standup | | | | |
 | Utilization | | | | |
 | Dashboard, reports, exports, full backup | | | | |
-| Users, roles, audit log | | | | |
+| Users, roles, audit log (with Excel export) | ✅ | ✅ | ✅ | ✅ |
 | Microsoft sign-in (switched off until IT approves) | | | | |
 | Parity check against the previous version; IIS deployment guide | | | | |
 

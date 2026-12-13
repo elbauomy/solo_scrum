@@ -7,6 +7,7 @@ import { ProfilePage } from './pages/profile';
 import { SettingsPage } from './pages/settings';
 import { LobPage, LobsPage, SquadPage, SquadsPage } from './pages/org';
 import { MemberPage, MembersPage } from './pages/members';
+import { AuditEntryPage, AuditPage, RolePage, RolesPage, UserPage, UsersPage } from './pages/admin';
 
 const pending = (path: string, title: string) => ({ path, component: PendingPage, canActivate: [pageGuard], data: { title } });
 
@@ -33,9 +34,13 @@ export const routes: Routes = [
       pending('reports', 'Reports'),
       { path: 'settings', component: SettingsPage, canActivate: [pageGuard] },
       pending('data', 'Import & Backup'),
-      pending('users', 'Users'),
-      pending('roles', 'Roles & Permissions'),
-      pending('audit', 'Audit log'),
+      { path: 'users', component: UsersPage, canActivate: [pageGuard] },
+      { path: 'users/:id', component: UserPage, canActivate: [pageGuard] },
+      { path: 'roles', component: RolesPage, canActivate: [pageGuard] },
+      { path: 'roles/new', component: RolePage, canActivate: [pageGuard] },
+      { path: 'roles/:id', component: RolePage, canActivate: [pageGuard] },
+      { path: 'audit', component: AuditPage, canActivate: [pageGuard] },
+      { path: 'audit/:id', component: AuditEntryPage, canActivate: [pageGuard] },
       { path: 'profile', component: ProfilePage, canActivate: [pageGuard] },
     ],
   },

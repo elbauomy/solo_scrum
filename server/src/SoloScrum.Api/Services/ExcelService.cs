@@ -1,0 +1,112 @@
+using ClosedXML.Excel;
+using SoloScrum.Domain.Common;
+
+namespace SoloScrum.Api.Services;
+
+/// <summary>One column of an exported table.</summary>
+public sealed record Col(string Key, string Label, bool Numeric = false);
+
+/// <summary>One sheet: a title, optional note above the header, columns and rows (values by column key).</summary>
+public sealed record Sheet(string Title, IReadOnlyList<Col> Columns, IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows, string? Note = null);
+
+/// <summary>Excel workbooks like the previous version's: orange header, frozen header row, filter, widths from content.</summary>
+public static class Excel
+{
+    public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    private static string SheetName(string title, HashSet<string> used)
+    {
+        var bad = new[] { '\\', '/', '?', '*', '[', ']', ':' };
+        var cleaned = new string(title.Select(c => bad.Contains(c) ? ' ' : c).ToArray());
+        var b = cleaned.Length > 28 ? cleaned[..28] : cleaned;
+        b = b.Trim();
+        if (b.Length == 0) b = "Sheet";
+        var name = b;
+        for (var i = 2; used.Contains(name.ToLowerInvariant()); i++) name = $"{(b.Length > 26 ? b[..26] : b)} {i}";
+        used.Add(name.ToLowerInvariant());
+        return name;
+    }
+
+    public static byte[] Build(IEnumerable<Sheet> sheets)
+    {
+        using var wb = new XLWorkbook();
+        wb.Author = "Solo Scrum";
+        var used = new HashSet<string>();
+        foreach (var s in sheets)
+        {
+            var ws = wb.Worksheets.Add(SheetName(s.Title, used));
+            var headerRow = 1;
+            var cols = Math.Max(1, s.Columns.Count);
+            if (s.Note != null)
+            {
+                ws.Cell(1, 1).Value = s.Note;
+                ws.Range(1, 1, 1, cols).Merge();
+                ws.Row(1).Style.Font.Italic = true;
+                ws.Row(1).Style.Font.FontColor = XLColor.FromArgb(0x64, 0x74, 0x8B);
+                ws.Row(1).Style.Alignment.WrapText = true;
+                ws.Row(1).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+                ws.Row(1).Height = Math.Min(120, 15 * Math.Ceiling(s.Note.Length / 110.0));
+                headerRow = 2;
+            }
+            for (var i = 0; i < s.Columns.Count; i++)
+            {
+                var c = ws.Cell(headerRow, i + 1);
+                c.Value = s.Columns[i].Label;
+                c.Style.Font.Bold = true;
+                c.Style.Font.FontColor = XLColor.White;
+                c.Style.Fill.BackgroundColor = XLColor.FromArgb(0xEA, 0x58, 0x0C);
+                c.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                c.Style.Alignment.WrapText = true;
+            }
+            var r = headerRow;
+            foreach (var row in s.Rows)
+            {
+                r++;
+                for (var i = 0; i < s.Columns.Count; i++)
+                {
+                    var col = s.Columns[i];
+                    var cell = ws.Cell(r, i + 1);
+                    SetValue(cell, row.TryGetValue(col.Key, out var v) ? v : null);
+                    if (col.Numeric) cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+                }
+            }
+            for (var i = 0; i < s.Columns.Count; i++)
+            {
+                var col = s.Columns[i];
+                var longest = Math.Max(col.Label.Length, s.Rows.Take(300).Select(x => (x.TryGetValue(col.Key, out var v) ? Text(v) : "").Length).DefaultIfEmpty(0).Max());
+                ws.Column(i + 1).Width = Math.Min(60, Math.Max(10, longest + 2));
+            }
+            ws.SheetView.FreezeRows(headerRow);
+            if (s.Rows.Count > 0 && s.Columns.Count > 0) ws.Range(headerRow, 1, r, s.Columns.Count).SetAutoFilter();
+        }
+        using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return ms.ToArray();
+    }
+
+    public static void SetValue(IXLCell cell, object? v)
+    {
+        switch (v)
+        {
+            case null: break;
+            case string s: cell.Value = s; break;
+            case bool b: cell.Value = b ? "Yes" : "No"; break;
+            case int i: cell.Value = i; break;
+            case long l: cell.Value = l; break;
+            case double d: cell.Value = d; break;
+            case decimal m: cell.Value = m; break;
+            case DateTime dt: cell.Value = dt; cell.Style.DateFormat.Format = dt.TimeOfDay == TimeSpan.Zero ? "yyyy-mm-dd" : "yyyy-mm-dd hh:mm"; break;
+            default: cell.Value = v.ToString(); break;
+        }
+    }
+
+    private static string Text(object? v) => v switch
+    {
+        null => "",
+        DateTime d => Dates.ToIso(d),
+        _ => v.ToString() ?? "",
+    };
+
+    /// <summary>"solo-scrum-{name}-{today}.xlsx", as the previous version named downloads.</summary>
+    public static string FileName(string name) => $"solo-scrum-{name}-{Dates.ToIso(Dates.TodayUtc())}.xlsx";
+}
