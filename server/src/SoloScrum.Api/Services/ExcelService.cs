@@ -107,6 +107,46 @@ public static class Excel
         _ => v.ToString() ?? "",
     };
 
+    /// <summary>Plain text of a cell: numbers as written (6, 1.5), dates as YYYY-MM-DD, formulas by their last result.</summary>
+    public static string CellText(IXLCell cell)
+    {
+        var v = cell.CachedValue;
+        if (v.IsBlank) return "";
+        if (v.IsNumber) return v.GetNumber().ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        if (v.IsDateTime) return Dates.ToIso(v.GetDateTime());
+        if (v.IsBoolean) return v.GetBoolean() ? "TRUE" : "FALSE";
+        if (v.IsTimeSpan) return v.GetTimeSpan().ToString();
+        if (v.IsError) return "";
+        return v.GetText();
+    }
+
+    /// <summary>The first sheet as headings (row 1) and non-empty rows keyed by heading. Throws when the file is not a workbook.</summary>
+    public static (List<string> Headers, List<IReadOnlyDictionary<string, string>> Rows) ReadFirstSheet(Stream data)
+    {
+        using var wb = new XLWorkbook(data);
+        var ws = wb.Worksheets.FirstOrDefault();
+        if (ws is null) return ([], []);
+        var lastCol = ws.LastColumnUsed()?.ColumnNumber() ?? 0;
+        var lastRow = ws.LastRowUsed()?.RowNumber() ?? 0;
+        var headers = new List<string>();
+        for (var c = 1; c <= lastCol; c++) headers.Add(CellText(ws.Cell(1, c)).Trim());
+        var rows = new List<IReadOnlyDictionary<string, string>>();
+        for (var r = 2; r <= lastRow; r++)
+        {
+            var rec = new Dictionary<string, string>();
+            var any = false;
+            for (var c = 1; c <= lastCol; c++)
+            {
+                var v = CellText(ws.Cell(r, c)).Trim();
+                var h = headers[c - 1];
+                if (h.Length > 0) rec[h] = v;
+                if (v.Length > 0) any = true;
+            }
+            if (any) rows.Add(rec);
+        }
+        return (headers, rows);
+    }
+
     /// <summary>"solo-scrum-{name}-{today}.xlsx", as the previous version named downloads.</summary>
     public static string FileName(string name) => $"solo-scrum-{name}-{Dates.ToIso(Dates.TodayUtc())}.xlsx";
 }

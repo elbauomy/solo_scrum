@@ -31,12 +31,12 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Profile and password change | ✅ | ✅ | ✅ | ✅ |
 | Squads, lines of business, members, leave, squad hours | ✅ | ✅ | ✅ | ✅ |
 | Settings (working days, holidays, sign-in security, products) | ✅ | ✅ | ✅ | ✅ |
-| Backlog, work items, item page, Excel import | | | | |
+| Backlog, work items, item page, Excel import, backlog export | ✅ | ✅ | ✅ | ✅ (backlog identical to the previous version on 14 filter combinations) |
 | Sprints, capacity, planning-sheet import, board | analytics ✅ (identical to the previous version on 2 years of data) | | | |
 | Timeline, daily plan | | | | |
 | Daily standup | | | | |
 | Utilization | | | | |
-| Dashboard, reports, exports, full backup | | | | |
+| Dashboard, reports, exports, full backup | | full backup ✅ (same sheets and columns as before) | | |
 | Users, roles, audit log (with Excel export) | ✅ | ✅ | ✅ | ✅ |
 | Microsoft sign-in (switched off until IT approves) | | | | |
 | Parity check against the previous version; IIS deployment guide | | | | |

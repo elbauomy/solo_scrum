@@ -174,6 +174,13 @@ export class StatComponent {
       }
     } @else if (state().message) {
       <p role="status" class="mt-2 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">{{ state().message }}</p>
+      @if (state().details?.length) {
+        <ul class="mt-1 list-disc pl-6 text-xs text-amber-800">
+          @for (d of state().details; track $index) {
+            <li>{{ d }}</li>
+          }
+        </ul>
+      }
     }`,
 })
 export class FormStatusComponent {

@@ -6,5 +6,7 @@ public static class ServiceRegistration
     public static void AddFeatureServices(IServiceCollection services)
     {
         services.AddScoped<AnalyticsService>();
+        services.AddScoped<WorkItemService>();
+        services.AddScoped<BacklogService>();
     }
 }
