@@ -1,0 +1,51 @@
+# Rewrite to C# (.NET) and Angular
+
+Management decision (Dec 2026): the system moves from Next.js / TypeScript to **ASP.NET Core (C#) + Angular**, on the
+same SQL Server database. This file records the decisions and tracks progress page by page.
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Branches | New base branch **`dotnet-angular`**, started from `act-sqlserver`. Each phase arrives as a pull request from `claude/sweet-hawking-8wympi-dotnet`. `act-sqlserver` stays untouched and deployable until the switch. | Go-live is never blocked by half-finished work; every step is reviewable. |
+| Folders | `server/` (C#) and `client/` (Angular) next to the current app. The Next.js code (`src/`, `prisma/`) stays as the reference until the switch, then is removed. | Side-by-side comparison while porting. |
+| .NET | **.NET 8 LTS**, ASP.NET Core Web API with controllers. | Long-term support; what most Windows/IIS servers run. |
+| Projects | `SoloScrum.Domain` (business rules, no database), `SoloScrum.Data` (Entity Framework Core + database scripts), `SoloScrum.Api` (endpoints, sign-in, serves the Angular app), `SoloScrum.Tests` (xUnit). | Rules stay testable without a database, like `src/lib` today. |
+| Database | **The same SQL Server database, unchanged.** EF Core classes were generated from it. Schema changes are plain numbered SQL scripts in `server/database/`, applied at start-up by `SchemaMigrator`. It recognises the previous version's Prisma migrations, so an existing database is taken over as it is. | No data migration; DBAs can read every script. |
+| Ids, dates | New ids are 32-hex-character text (old ids are kept). Calendar dates are `DATE` columns read as UTC midnight; times are UTC; "today" for people is Cairo time. | Same conventions as the previous version. |
+| Sign-in | The same cookies (`act_session`, `act_seen`), the same HS256 format with `SESSION_SECRET`, and the same scrypt password hashes (verified with BouncyCastle). Lockout, idle timeout, temporary passwords and the audit log behave as before. | Nobody has to reset a password, and nobody is signed out by the switch. |
+| Settings | The **same environment variables** as today (`DATABASE_URL` in the Prisma format, `SESSION_SECRET`, `APP_PASSWORD`, `VIEWER_PASSWORD`, `ADMIN_USERNAME`, `VIEWER_USERNAME`, `APP_URL`, `MS_ENTRA_*`). | DevOps keeps the same settings file. |
+| Front end | **Angular 19**, standalone components and signals, **Tailwind CSS 4** with the same ACT theme. Screens keep the same wording. | Same look; the existing browser tests can check the new screens. |
+| Hosting | One site: the API serves the built Angular app from `wwwroot`. On Windows: IIS with the ASP.NET Core Hosting Bundle. | One thing to deploy. |
+| Excel | ClosedXML (MIT licence). | EPPlus needs a paid licence for commercial use. |
+| Rounding | `Num.Round2` etc. round halves up like JavaScript's `Math.round`. | Every figure matches the previous version. |
+
+## Progress
+
+| Area | Rules (C#) | API | Angular | Tests |
+|---|---|---|---|---|
+| Foundation: solution, database scripts, EF Core model | ✅ | ✅ | ✅ | ✅ |
+| Sign-in, sign-out, session, idle timeout, lockout, permissions, audit entries | ✅ | ✅ | ✅ | ✅ |
+| Menu, layout, brand | — | ✅ | ✅ | ✅ |
+| Profile and password change | | | | |
+| Squads, lines of business, members, leave, squad hours | | | | |
+| Settings (working days, holidays, sign-in security, products) | | | | |
+| Backlog, work items, item page, Excel import | | | | |
+| Sprints, capacity, planning-sheet import, board | | | | |
+| Timeline, daily plan | | | | |
+| Daily standup | | | | |
+| Utilization | | | | |
+| Dashboard, reports, exports, full backup | | | | |
+| Users, roles, audit log | | | | |
+| Microsoft sign-in (switched off until IT approves) | | | | |
+| Parity check against the previous version; IIS deployment guide | | | | |
+
+## Running it locally
+
+```bash
+cd server && dotnet run --project src/SoloScrum.Api --no-launch-profile   # API on ASPNETCORE_URLS, e.g. http://localhost:5100
+cd client && npm ci && npx ng serve                                        # Angular dev server, /api proxied to :5100
+```
+
+`npx ng build` writes the Angular app into `server/src/SoloScrum.Api/wwwroot`; `dotnet publish` then produces a
+single folder to deploy.
