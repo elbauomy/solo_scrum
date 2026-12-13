@@ -222,7 +222,7 @@ export class FormRunner {
   standalone: true,
   template: `<div class="relative">
     <input #el [type]="visible() ? 'text' : 'password'" [attr.name]="name()" [attr.autocomplete]="autocomplete()" [required]="required()"
-      [class]="fieldCls + ' pr-10'" [value]="value()" (input)="value.set(el.value)" [attr.aria-label]="ariaLabel()" />
+      [class]="fieldCls + ' pr-10'" (input)="value.set(el.value)" [attr.aria-label]="ariaLabel()" />
     <button type="button" (click)="visible.set(!visible())" [attr.aria-label]="visible() ? 'Hide password' : 'Show password'" [title]="visible() ? 'Hide password' : 'Show password'"
       class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-orange-700">
       @if (visible()) {

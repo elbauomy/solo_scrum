@@ -3,6 +3,10 @@ import { pageGuard } from './core/session';
 import { ShellComponent } from './layout/shell';
 import { LoginPage } from './pages/login';
 import { PendingPage } from './pages/pending';
+import { ProfilePage } from './pages/profile';
+import { SettingsPage } from './pages/settings';
+import { LobPage, LobsPage, SquadPage, SquadsPage } from './pages/org';
+import { MemberPage, MembersPage } from './pages/members';
 
 const pending = (path: string, title: string) => ({ path, component: PendingPage, canActivate: [pageGuard], data: { title } });
 
@@ -14,9 +18,12 @@ export const routes: Routes = [
     canActivate: [pageGuard],
     children: [
       pending('', 'Dashboard'),
-      pending('squads', 'Squads'),
-      pending('lobs', 'Lines of Business'),
-      pending('members', 'Members'),
+      { path: 'squads', component: SquadsPage, canActivate: [pageGuard] },
+      { path: 'squads/:id', component: SquadPage, canActivate: [pageGuard] },
+      { path: 'lobs', component: LobsPage, canActivate: [pageGuard] },
+      { path: 'lobs/:id', component: LobPage, canActivate: [pageGuard] },
+      { path: 'members', component: MembersPage, canActivate: [pageGuard] },
+      { path: 'members/:id', component: MemberPage, canActivate: [pageGuard] },
       pending('backlog', 'Backlog'),
       pending('sprints', 'Sprints'),
       pending('board', 'Sprint Board'),
@@ -24,12 +31,12 @@ export const routes: Routes = [
       pending('standup', 'Daily Standup'),
       pending('utilization', 'Utilization'),
       pending('reports', 'Reports'),
-      pending('settings', 'Settings'),
+      { path: 'settings', component: SettingsPage, canActivate: [pageGuard] },
       pending('data', 'Import & Backup'),
       pending('users', 'Users'),
       pending('roles', 'Roles & Permissions'),
       pending('audit', 'Audit log'),
-      pending('profile', 'Your profile'),
+      { path: 'profile', component: ProfilePage, canActivate: [pageGuard] },
     ],
   },
   { path: '**', redirectTo: '' },

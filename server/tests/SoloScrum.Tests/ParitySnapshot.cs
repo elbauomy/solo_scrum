@@ -18,7 +18,7 @@ public class ParitySnapshot
         var cs = Environment.GetEnvironmentVariable("PARITY_DB");
         var output = Environment.GetEnvironmentVariable("PARITY_OUT");
         if (string.IsNullOrEmpty(cs) || string.IsNullOrEmpty(output)) return;
-        var options = new DbContextOptionsBuilder<SoloScrumDbContext>().UseSqlServer(AppConfig.ToAdoNet(cs)).Options;
+        var options = new DbContextOptionsBuilder<SoloScrumDbContext>().UseSqlServer(AppConfig.ToAdoNet(cs), sql => sql.UseCompatibilityLevel(120)).Options;
         await using var db = new SoloScrumDbContext(options);
         var analytics = new AnalyticsService(db, new SettingsService(db));
         var a = await analytics.LoadAsync();

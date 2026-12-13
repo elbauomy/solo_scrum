@@ -19,6 +19,7 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Hosting | One site: the API serves the built Angular app from `wwwroot`. On Windows: IIS with the ASP.NET Core Hosting Bundle. | One thing to deploy. |
 | Excel | ClosedXML (MIT licence). | EPPlus needs a paid licence for commercial use. |
 | Rounding | `Num.Round2` etc. round halves up like JavaScript's `Math.round`. | Every figure matches the previous version. |
+| SQL generation | EF Core uses `IN (...)` lists (compatibility level 120) instead of `OPENJSON`; no automatic retries. | Works on any SQL Server version ACT runs; transactions stay simple. |
 
 ## Progress
 
@@ -27,11 +28,11 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Foundation: solution, database scripts, EF Core model | ✅ | ✅ | ✅ | ✅ |
 | Sign-in, sign-out, session, idle timeout, lockout, permissions, audit entries | ✅ | ✅ | ✅ | ✅ |
 | Menu, layout, brand | — | ✅ | ✅ | ✅ |
-| Profile and password change | | | | |
-| Squads, lines of business, members, leave, squad hours | | | | |
-| Settings (working days, holidays, sign-in security, products) | | | | |
+| Profile and password change | ✅ | ✅ | ✅ | ✅ |
+| Squads, lines of business, members, leave, squad hours | ✅ | ✅ | ✅ | ✅ |
+| Settings (working days, holidays, sign-in security, products) | ✅ | ✅ | ✅ | ✅ |
 | Backlog, work items, item page, Excel import | | | | |
-| Sprints, capacity, planning-sheet import, board | | | | |
+| Sprints, capacity, planning-sheet import, board | analytics ✅ (identical to the previous version on 2 years of data) | | | |
 | Timeline, daily plan | | | | |
 | Daily standup | | | | |
 | Utilization | | | | |
