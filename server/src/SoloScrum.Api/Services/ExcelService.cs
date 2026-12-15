@@ -147,6 +147,48 @@ public static class Excel
         return (headers, rows);
     }
 
+    private const int GridMaxRows = 3000;
+    private const int GridMaxCols = 120;
+
+    /// <summary>Cell text for grids, as the previous version read it: numbers like JavaScript, dates as yyyy-mm-dd, errors as "#REF!".</summary>
+    public static string GridText(IXLCell cell)
+    {
+        var v = cell.CachedValue;
+        if (v.IsBlank) return "";
+        if (v.IsNumber) return Num.JsString(v.GetNumber());
+        if (v.IsDateTime) return Dates.ToIso(v.GetDateTime());
+        if (v.IsBoolean) return v.GetBoolean() ? "true" : "false";
+        if (v.IsError) return v.GetError() switch
+        {
+            XLError.CellReference => "#REF!", XLError.DivisionByZero => "#DIV/0!", XLError.IncompatibleValue => "#VALUE!", XLError.NameNotRecognized => "#NAME?",
+            XLError.NoValueAvailable => "#N/A", XLError.NumberInvalid => "#NUM!", XLError.NullValue => "#NULL!", _ => "#ERROR!",
+        };
+        if (v.IsTimeSpan) return v.GetTimeSpan().ToString();
+        return v.GetText();
+    }
+
+    /// <summary>Every worksheet as a grid of text (at most 3000 rows and 120 columns each). Throws when the file is not a workbook.</summary>
+    public static List<(string Sheet, string[][] Grid)> ReadGrids(Stream data)
+    {
+        using var wb = new XLWorkbook(data);
+        var result = new List<(string, string[][])>();
+        foreach (var ws in wb.Worksheets)
+        {
+            var lastRow = Math.Min(ws.LastRowUsed()?.RowNumber() ?? 0, GridMaxRows);
+            var grid = new string[lastRow][];
+            for (var r = 1; r <= lastRow; r++)
+            {
+                var row = ws.Row(r);
+                var lastCol = Math.Min(row.LastCellUsed()?.Address.ColumnNumber ?? 0, GridMaxCols);
+                var cells = new string[lastCol];
+                for (var c = 1; c <= lastCol; c++) cells[c - 1] = GridText(row.Cell(c));
+                grid[r - 1] = cells;
+            }
+            result.Add((ws.Name, grid));
+        }
+        return result;
+    }
+
     /// <summary>"solo-scrum-{name}-{today}.xlsx", as the previous version named downloads.</summary>
     public static string FileName(string name) => $"solo-scrum-{name}-{Dates.ToIso(Dates.TodayUtc())}.xlsx";
 }
