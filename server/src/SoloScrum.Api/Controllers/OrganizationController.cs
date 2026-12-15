@@ -285,17 +285,12 @@ public sealed class OrganizationController(SoloScrumDbContext db, CurrentUser cu
         await current.RequirePermissionAsync("members.manage");
         var name = Check.Name(body.Name);
         var role = Check.Text(body.Role, 100, "Role is too long");
-        var ticked = (body.Squads ?? []).Where(x => !string.IsNullOrEmpty(x.SquadId)).GroupBy(x => x.SquadId!).Select(g => g.First()).ToList();
-        var squads = await db.Squad.Where(s => ticked.Select(t => t.SquadId).Contains(s.Id)).Select(s => new { s.Id, s.Name }).ToListAsync();
+        var ticked = (body.Squads ?? []).Where(x => !string.IsNullOrEmpty(x.SquadId)).Select(x => x.SquadId!).Distinct().ToList();
+        var squads = await db.Squad.Where(s => ticked.Contains(s.Id)).Select(s => new { s.Id, s.Name }).ToListAsync();
         if (squads.Count != ticked.Count) throw new UserException("One of the chosen squads no longer exists. Reload the page and try again.");
         var member = new Member { Name = name, Role = role, Active = true, EmployeeCode = "", Company = "", Team = "" };
-        foreach (var t in ticked)
-        {
-            var squadName = squads.First(s => s.Id == t.SquadId).Name;
-            if (t.WeeklyHours is null || (t.WeeklyHours.Value.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(t.WeeklyHours.Value.GetString())))
-                throw new UserException($"Enter the hours per week in {squadName}.");
-            member.SquadMembership.Add(new SquadMembership { SquadId = t.SquadId!, WeeklyHours = Check.WeeklyHours(t.WeeklyHours, squadName) });
-        }
+        foreach (var (squadId, hours) in MemberSquads.Parse(body.Squads ?? [], id => squads.First(s => s.Id == id).Name))
+            member.SquadMembership.Add(new SquadMembership { SquadId = squadId, WeeklyHours = hours });
         db.Member.Add(member);
         await db.SaveChangesAsync();
         return Ok(new { ok = true, message = "Member added.", id = member.Id });
