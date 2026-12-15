@@ -41,3 +41,14 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# .NET + Angular version
+server/**/bin/
+server/**/obj/
+server/src/SoloScrum.Api/wwwroot/
+server/**/App_Data/
+client/node_modules/
+client/.angular/
+client/dist/
+*.user
+.vs/
