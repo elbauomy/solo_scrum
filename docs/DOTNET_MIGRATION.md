@@ -40,7 +40,7 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Dashboard, reports, exports, full backup | ✅ | ✅ (all exports, full backup with the same sheets and columns as before) | ✅ | ✅ (105 report views and 7 dashboards identical to the previous version; 43 browser checks) |
 | Users, roles, audit log (with Excel export) | ✅ | ✅ | ✅ | ✅ |
 | Microsoft sign-in (switched off until IT gives the Entra ID settings) | ✅ | ✅ | ✅ | ✅ (token checks tested against a fake Microsoft: signature, issuer, audience, expiry, nonce, tenant, key change; full browser sign-in through the fake) |
-| Parity check against the previous version; IIS deployment guide | | | | |
+| Parity check against the previous version; IIS deployment guide | ✅ | ✅ | ✅ | ✅ (every screen compared with the previous version on the same data; guide in `DEPLOY_IIS.md`) |
 
 ## Small differences from the previous version
 
@@ -58,4 +58,4 @@ cd client && npm ci && npx ng serve                                        # Ang
 ```
 
 `npx ng build` writes the Angular app into `server/src/SoloScrum.Api/wwwroot`; `dotnet publish` then produces a
-single folder to deploy.
+single folder to deploy. Installing it on Windows Server with IIS is described in [`DEPLOY_IIS.md`](DEPLOY_IIS.md).

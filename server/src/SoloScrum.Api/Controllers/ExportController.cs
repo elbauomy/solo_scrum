@@ -13,7 +13,7 @@ namespace SoloScrum.Api.Controllers;
 [Route("api/export")]
 public sealed partial class ExportController(SoloScrumDbContext db, CurrentUser current, AuditService audit, IServiceProvider services) : ControllerBase
 {
-    private FileContentResult File(byte[] book, string name)
+    private new FileContentResult File(byte[] book, string name)
     {
         Response.Headers.CacheControl = "no-store";
         return File(book, Excel.ContentType, Excel.FileName(name));
