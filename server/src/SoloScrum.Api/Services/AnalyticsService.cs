@@ -26,7 +26,7 @@ public sealed class AnalyticsService(SoloScrumDbContext db, SettingsService sett
                 Memberships = m.SquadMembership.OrderBy(x => x.Id).Select(x => new { x.SquadId, x.WeeklyHours, Alloc = x.MemberLobAllocation.OrderBy(a => a.Id).Select(a => new { a.LobId, a.WeeklyHours }).ToList() }).ToList(),
                 Leaves = m.Leave.OrderBy(l => l.Id).Select(l => new { l.StartDate, l.EndDate }).ToList(),
             }).ToListAsync();
-        var sprintRows = await db.Sprint.AsNoTracking().OrderBy(s => s.StartDate).ThenBy(s => s.Name)
+        var sprintRows = await db.Sprint.AsNoTracking().OrderBy(s => s.StartDate).ThenBy(s => s.Name).ThenBy(s => s.Id)
             .Select(s => new { s.Id, s.LobId, s.Name, s.Goal, s.StartDate, s.EndDate, s.State, s.ReleaseId, s.StartedAt, s.ClosedAt, s.Result,
                 Shares = s.SprintMemberShare.OrderBy(x => x.Id).Select(x => new { x.MemberId, x.SharePercent }).ToList() }).ToListAsync();
 

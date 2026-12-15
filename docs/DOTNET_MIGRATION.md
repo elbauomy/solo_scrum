@@ -34,7 +34,7 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Backlog, work items, item page, Excel import, backlog export | ✅ | ✅ | ✅ | ✅ (backlog identical to the previous version on 14 filter combinations) |
 | Sprints, capacity, pause/resume, close and carry-over, board | ✅ | ✅ | ✅ | ✅ (all 69 sprints identical to the previous version: hours, capacity, scope change, health, burndown) |
 | Sprint planning-sheet import (.xlsx and .csv) | ✅ | ✅ | ✅ | ✅ (the same 17 rule tests as the previous version, plus a browser test) |
-| Timeline, daily plan | | | | |
+| Timeline, daily plan (with Excel exports) | ✅ | ✅ | ✅ | ✅ (tasks, overloads and daily plan identical to the previous version on 15 filter combinations) |
 | Daily standup | | | | |
 | Utilization | | | | |
 | Dashboard, reports, exports, full backup | | full backup ✅ (same sheets and columns as before) | | |
