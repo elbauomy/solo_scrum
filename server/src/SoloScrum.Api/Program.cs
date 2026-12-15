@@ -12,6 +12,7 @@ var config = AppConfig.FromEnvironment(builder.Configuration);
 builder.Services.AddSingleton(config);
 builder.Services.AddSingleton<SessionTokens>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient("microsoft", c => c.Timeout = TimeSpan.FromSeconds(15));
 // Plain IN (...) lists instead of OPENJSON, so any SQL Server version works (OPENJSON needs compatibility level 130+).
 builder.Services.AddDbContext<SoloScrumDbContext>(o => o.UseSqlServer(config.ConnectionString, sql => sql.UseCompatibilityLevel(120)));
 builder.Services.AddScoped<CurrentUser>();

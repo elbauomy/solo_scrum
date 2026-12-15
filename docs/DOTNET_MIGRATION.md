@@ -39,7 +39,7 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Utilization (record a day, monthly report, department workbook) | ✅ | ✅ | ✅ | ✅ (monthly figures identical to the previous version on 6 month/squad combinations; workbook identical in values, formulas, layout and styling; 28 browser checks) |
 | Dashboard, reports, exports, full backup | ✅ | ✅ (all exports, full backup with the same sheets and columns as before) | ✅ | ✅ (105 report views and 7 dashboards identical to the previous version; 43 browser checks) |
 | Users, roles, audit log (with Excel export) | ✅ | ✅ | ✅ | ✅ |
-| Microsoft sign-in (switched off until IT approves) | | | | |
+| Microsoft sign-in (switched off until IT gives the Entra ID settings) | ✅ | ✅ | ✅ | ✅ (token checks tested against a fake Microsoft: signature, issuer, audience, expiry, nonce, tenant, key change; full browser sign-in through the fake) |
 | Parity check against the previous version; IIS deployment guide | | | | |
 
 ## Small differences from the previous version

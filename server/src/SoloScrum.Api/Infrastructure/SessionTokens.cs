@@ -41,6 +41,16 @@ public sealed class SessionTokens(AppConfig config)
         return (uid, DateTime.UnixEpoch.AddSeconds(la));
     }
 
+    /// <summary>A short-lived signed value (for example the Microsoft sign-in state), checked with <see cref="ReadSigned"/>.</summary>
+    public string CreateSigned(JsonObject payload, DateTime now, TimeSpan lifetime)
+    {
+        payload["iat"] = Unix(now);
+        payload["exp"] = Unix(now + lifetime);
+        return Sign(payload);
+    }
+
+    public JsonObject? ReadSigned(string? token, DateTime now) => Verify(token, now);
+
     private static long Unix(DateTime d) => (long)Math.Floor((d - DateTime.UnixEpoch).TotalSeconds);
 
     private string Sign(JsonObject payload)

@@ -118,13 +118,3 @@ public sealed class AuthController(
         HttpContext.Items["signed-out"] = true;
     }
 }
-
-/// <summary>Microsoft sign-in (Entra ID) is offered only when its three settings are present.</summary>
-public static class MicrosoftSignIn
-{
-    public static bool Enabled(HttpContext ctx)
-    {
-        var cfg = ctx.RequestServices.GetRequiredService<AppConfig>();
-        return !string.IsNullOrEmpty(cfg.Env("MS_ENTRA_TENANT_ID")) && !string.IsNullOrEmpty(cfg.Env("MS_ENTRA_CLIENT_ID")) && !string.IsNullOrEmpty(cfg.Env("MS_ENTRA_CLIENT_SECRET"));
-    }
-}
