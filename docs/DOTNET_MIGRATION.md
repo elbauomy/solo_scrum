@@ -35,7 +35,7 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Sprints, capacity, pause/resume, close and carry-over, board | ✅ | ✅ | ✅ | ✅ (all 69 sprints identical to the previous version: hours, capacity, scope change, health, burndown) |
 | Sprint planning-sheet import (.xlsx and .csv) | ✅ | ✅ | ✅ | ✅ (the same 17 rule tests as the previous version, plus a browser test) |
 | Timeline, daily plan (with Excel exports) | ✅ | ✅ | ✅ | ✅ (tasks, overloads and daily plan identical to the previous version on 15 filter combinations) |
-| Daily standup | | | | |
+| Daily standup (with history export) | ✅ | ✅ | ✅ | ✅ (36 browser checks: notes, off days and the leave they add, other squads following, history, export, viewer, phone) |
 | Utilization | | | | |
 | Dashboard, reports, exports, full backup | | full backup ✅ (same sheets and columns as before) | | |
 | Users, roles, audit log (with Excel export) | ✅ | ✅ | ✅ | ✅ |

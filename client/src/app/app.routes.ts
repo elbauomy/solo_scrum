@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { pageGuard } from './core/session';
 import { ShellComponent } from './layout/shell';
 import { LoginPage } from './pages/login';
+import { StandupPage } from './pages/standup';
 import { PendingPage } from './pages/pending';
 import { ProfilePage } from './pages/profile';
 import { SettingsPage } from './pages/settings';
@@ -40,7 +41,7 @@ export const routes: Routes = [
       { path: 'board', component: BoardPage, canActivate: [pageGuard] },
       { path: 'timeline', component: TimelinePage, canActivate: [pageGuard] },
       { path: 'timeline/daily', component: DailyPlanPage, canActivate: [pageGuard], data: { anyOf: ['timeline.view'] } },
-      pending('standup', 'Daily Standup'),
+      { path: 'standup', component: StandupPage, canActivate: [pageGuard] },
       pending('utilization', 'Utilization'),
       pending('reports', 'Reports'),
       { path: 'settings', component: SettingsPage, canActivate: [pageGuard] },
