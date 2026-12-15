@@ -3,6 +3,7 @@ import { pageGuard } from './core/session';
 import { ShellComponent } from './layout/shell';
 import { LoginPage } from './pages/login';
 import { StandupPage } from './pages/standup';
+import { UtilizationMonthPage, UtilizationPage } from './pages/utilization';
 import { PendingPage } from './pages/pending';
 import { ProfilePage } from './pages/profile';
 import { SettingsPage } from './pages/settings';
@@ -42,7 +43,8 @@ export const routes: Routes = [
       { path: 'timeline', component: TimelinePage, canActivate: [pageGuard] },
       { path: 'timeline/daily', component: DailyPlanPage, canActivate: [pageGuard], data: { anyOf: ['timeline.view'] } },
       { path: 'standup', component: StandupPage, canActivate: [pageGuard] },
-      pending('utilization', 'Utilization'),
+      { path: 'utilization', component: UtilizationPage, canActivate: [pageGuard] },
+      { path: 'utilization/month', component: UtilizationMonthPage, canActivate: [pageGuard], data: { anyOf: ['utilization.view'] } },
       pending('reports', 'Reports'),
       { path: 'settings', component: SettingsPage, canActivate: [pageGuard] },
       { path: 'data', component: DataPage, canActivate: [pageGuard] },

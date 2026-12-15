@@ -9,5 +9,6 @@ public static class ServiceRegistration
         services.AddScoped<WorkItemService>();
         services.AddScoped<BacklogService>();
         services.AddScoped<TimelineService>();
+        services.AddScoped<UtilizationService>();
     }
 }
