@@ -37,7 +37,7 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Timeline, daily plan (with Excel exports) | ✅ | ✅ | ✅ | ✅ (tasks, overloads and daily plan identical to the previous version on 15 filter combinations) |
 | Daily standup (with history export) | ✅ | ✅ | ✅ | ✅ (36 browser checks: notes, off days and the leave they add, other squads following, history, export, viewer, phone) |
 | Utilization (record a day, monthly report, department workbook) | ✅ | ✅ | ✅ | ✅ (monthly figures identical to the previous version on 6 month/squad combinations; workbook identical in values, formulas, layout and styling; 28 browser checks) |
-| Dashboard, reports, exports, full backup | | full backup ✅ (same sheets and columns as before) | | |
+| Dashboard, reports, exports, full backup | ✅ | ✅ (all exports, full backup with the same sheets and columns as before) | ✅ | ✅ (105 report views and 7 dashboards identical to the previous version; 43 browser checks) |
 | Users, roles, audit log (with Excel export) | ✅ | ✅ | ✅ | ✅ |
 | Microsoft sign-in (switched off until IT approves) | | | | |
 | Parity check against the previous version; IIS deployment guide | | | | |
@@ -45,6 +45,9 @@ same SQL Server database. This file records the decisions and tracks progress pa
 ## Small differences from the previous version
 
 - **Utilization workbook:** the formulas are the same. Next to each formula the file also stores the number to show before Excel recalculates. That stored number is now what the formula gives (a sum of the rounded day cells); before, it was the unrounded total, so the two could differ by a fraction of a day.
+- **Month names:** September is written "Sep" everywhere (the previous version wrote "Sept" in some places, a quirk of its date library).
+- **Order of equal items:** sprints that start on the same day are now always listed in the same order (by name). Before, their order could change from one page load to the next.
+- **Charts with many bars:** when labels would overlap, only every few labels are written under the bars. Hovering a bar still shows its name.
 - **Daily standup:** pressing Save for someone on leave entered on their member page still stores nothing, as before; it is now explicit in the code instead of a side effect of a locked check box.
 
 ## Running it locally

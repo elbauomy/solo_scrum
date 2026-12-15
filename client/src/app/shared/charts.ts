@@ -121,7 +121,9 @@ export interface BarSeries { key: string; name: string; color?: string }
           <text [attr.x]="PAD.l - 6" [attr.y]="y(t) + 4" text-anchor="end" font-size="11" fill="#64748b">{{ t }}{{ unit() }}</text>
         }
         @for (row of data(); track $index; let gi = $index) {
-          <text [attr.x]="groupX(gi) + groupW() / 2" [attr.y]="height() - 8" text-anchor="middle" font-size="11" fill="#64748b">{{ row['label'] }}</text>
+          @if (gi % labelEvery() === 0) {
+            <text [attr.x]="groupX(gi) + groupW() / 2" [attr.y]="height() - 8" text-anchor="middle" font-size="11" fill="#64748b">{{ row['label'] }}</text>
+          }
           @for (s of series(); track s.key; let si = $index) {
             @if (num(row[s.key]) > 0) {
               <rect [attr.x]="groupX(gi) + groupW() * 0.1 + si * barW()" [attr.y]="y(num(row[s.key]))" [attr.width]="barW() - 2"
@@ -154,6 +156,11 @@ export class GroupedBarsComponent extends Sized {
     return out;
   });
   readonly groupW = computed(() => (this.width() - PAD.l - PAD.r) / Math.max(1, this.data().length));
+  /** With many groups, only every n-th label is written so they do not run into each other (each bar's tooltip still names it). */
+  readonly labelEvery = computed(() => {
+    const longest = Math.max(1, ...this.data().map((r) => String(r['label'] ?? '').length));
+    return Math.max(1, Math.ceil((longest * 6.5 + 8) / Math.max(1, this.groupW())));
+  });
   readonly barW = computed(() => (this.groupW() * 0.8) / Math.max(1, this.series().length));
   groupX = (i: number) => PAD.l + i * this.groupW();
   y = (v: number) => PAD.t + (1 - v / this.scale().max) * (this.height() - PAD.t - PAD.b);

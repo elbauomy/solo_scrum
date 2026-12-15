@@ -4,7 +4,7 @@ import { ShellComponent } from './layout/shell';
 import { LoginPage } from './pages/login';
 import { StandupPage } from './pages/standup';
 import { UtilizationMonthPage, UtilizationPage } from './pages/utilization';
-import { PendingPage } from './pages/pending';
+import { DashboardPage, ReportsPage } from './pages/reports';
 import { ProfilePage } from './pages/profile';
 import { SettingsPage } from './pages/settings';
 import { LobPage, LobsPage, SquadPage, SquadsPage } from './pages/org';
@@ -18,7 +18,6 @@ import { SprintImportPage } from './pages/sprint-import';
 import { DailyPlanPage, TimelinePage } from './pages/timeline';
 import { AuditEntryPage, AuditPage, RolePage, RolesPage, UserPage, UsersPage } from './pages/admin';
 
-const pending = (path: string, title: string) => ({ path, component: PendingPage, canActivate: [pageGuard], data: { title } });
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage },
@@ -27,7 +26,7 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [pageGuard],
     children: [
-      pending('', 'Dashboard'),
+      { path: '', component: DashboardPage, canActivate: [pageGuard] },
       { path: 'squads', component: SquadsPage, canActivate: [pageGuard] },
       { path: 'squads/:id', component: SquadPage, canActivate: [pageGuard] },
       { path: 'lobs', component: LobsPage, canActivate: [pageGuard] },
@@ -45,7 +44,7 @@ export const routes: Routes = [
       { path: 'standup', component: StandupPage, canActivate: [pageGuard] },
       { path: 'utilization', component: UtilizationPage, canActivate: [pageGuard] },
       { path: 'utilization/month', component: UtilizationMonthPage, canActivate: [pageGuard], data: { anyOf: ['utilization.view'] } },
-      pending('reports', 'Reports'),
+      { path: 'reports', component: ReportsPage, canActivate: [pageGuard] },
       { path: 'settings', component: SettingsPage, canActivate: [pageGuard] },
       { path: 'data', component: DataPage, canActivate: [pageGuard] },
       { path: 'users', component: UsersPage, canActivate: [pageGuard] },
