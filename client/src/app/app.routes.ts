@@ -10,6 +10,8 @@ import { MemberPage, MembersPage } from './pages/members';
 import { BacklogPage } from './pages/backlog';
 import { ItemPage } from './pages/item';
 import { DataPage } from './pages/data';
+import { SprintPage, SprintsPage } from './pages/sprints';
+import { BoardPage } from './pages/board';
 import { AuditEntryPage, AuditPage, RolePage, RolesPage, UserPage, UsersPage } from './pages/admin';
 
 const pending = (path: string, title: string) => ({ path, component: PendingPage, canActivate: [pageGuard], data: { title } });
@@ -30,8 +32,10 @@ export const routes: Routes = [
       { path: 'members/:id', component: MemberPage, canActivate: [pageGuard] },
       { path: 'backlog', component: BacklogPage, canActivate: [pageGuard] },
       { path: 'items/:id', component: ItemPage, canActivate: [pageGuard], data: { anyOf: ['backlog.view'] } },
-      pending('sprints', 'Sprints'),
-      pending('board', 'Sprint Board'),
+      { path: 'sprints', component: SprintsPage, canActivate: [pageGuard] },
+      pending('sprints/import', 'Import sprint planning'),
+      { path: 'sprints/:id', component: SprintPage, canActivate: [pageGuard], data: { anyOf: ['sprints.view'] } },
+      { path: 'board', component: BoardPage, canActivate: [pageGuard] },
       pending('timeline', 'Timeline'),
       pending('standup', 'Daily Standup'),
       pending('utilization', 'Utilization'),

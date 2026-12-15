@@ -32,7 +32,8 @@ same SQL Server database. This file records the decisions and tracks progress pa
 | Squads, lines of business, members, leave, squad hours | ✅ | ✅ | ✅ | ✅ |
 | Settings (working days, holidays, sign-in security, products) | ✅ | ✅ | ✅ | ✅ |
 | Backlog, work items, item page, Excel import, backlog export | ✅ | ✅ | ✅ | ✅ (backlog identical to the previous version on 14 filter combinations) |
-| Sprints, capacity, planning-sheet import, board | analytics ✅ (identical to the previous version on 2 years of data) | | | |
+| Sprints, capacity, pause/resume, close and carry-over, board | ✅ | ✅ | ✅ | ✅ (all 69 sprints identical to the previous version: hours, capacity, scope change, health, burndown) |
+| Sprint planning-sheet import | | | | |
 | Timeline, daily plan | | | | |
 | Daily standup | | | | |
 | Utilization | | | | |
